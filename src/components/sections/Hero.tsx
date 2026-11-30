@@ -75,14 +75,12 @@ export default function Hero() {
         >
           
           <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-brand-purewhite leading-[1.05] mb-6 uppercase">
-            BOLD DIGITAL<br />
-            STRATEGY.<br />
-            BUILT FOR REAL<br />
-            GROWTH.
+            YOUR REVENUE<br />
+            GROWTH ENGINE.
           </h1>
           
           <p className="text-base md:text-lg leading-relaxed text-brand-offwhite/90 mb-4">
-            From social strategy and creative execution to performance marketing and lead generation systems, Daredevil Digital helps businesses turn digital attention into measurable opportunity.
+            From high-converting creative to server-side sales tracking, Daredevil Digital installs closed-loop Meta ad systems trained on your actual buyers — scaling predictable revenue instead of bloated CRM lists.
           </p>
 
           <p className="text-sm md:text-base leading-relaxed text-brand-offwhite/80 mb-6 border-l-2 border-brand-yellow pl-4 italic">
