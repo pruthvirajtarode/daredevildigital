@@ -24,7 +24,7 @@ export default function Contact() {
         title="Contact Us"
         description="Get in touch with Daredevil Digital. Let's discuss your business, your challenges, and build a digital strategy for growth in Singapore."
       />
-      <section className="pt-4 lg:pt-6 pb-6 lg:pb-8 bg-brand-navy">
+      <section className="pt-8 lg:pt-12 pb-8 lg:pb-12 bg-brand-navy">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 text-center">
           <SectionHeading 
             eyebrow="CONTACT US"
@@ -78,7 +78,7 @@ export default function Contact() {
               <div>
                 <h3 className="text-sm font-bold tracking-widest text-brand-charcoal/60 uppercase mb-6">Follow Us</h3>
                 <div className="flex gap-4">
-                  <a href={contact.instagram} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full bg-brand-offwhite flex items-center justify-center text-brand-navy hover:bg-brand-yellow hover:text-brand-navy transition-colors">
+                  <a href={contact.instagram} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full bg-brand-offwhite flex items-center justify-center text-brand-navy hover:bg-brand-yellow hover:text-brand-navy transition-colors" aria-label="Instagram">
                     <InstagramIcon className="w-5 h-5" />
                   </a>
                   <a href={contact.facebook} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-full bg-brand-offwhite flex items-center justify-center text-brand-navy hover:bg-brand-yellow hover:text-brand-navy transition-colors" aria-label="Facebook">

@@ -94,7 +94,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-brand-navy px-6 py-6 lg:hidden flex flex-col justify-between"
+            className="fixed inset-0 z-[70] bg-brand-navy px-6 py-6 lg:hidden flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center justify-between">

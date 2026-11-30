@@ -129,14 +129,14 @@ export default function ContactForm() {
 
   return (
     <div className="bg-brand-purewhite p-8 md:p-12 rounded-2xl shadow-xl max-w-3xl mx-auto w-full">
-      <div className="mb-8 flex justify-between items-center border-b border-brand-charcoal/10 pb-6">
+      <div className="mb-8 flex justify-between items-center border-b border-brand-charcoal/10 pb-6 gap-4">
         <h3 className="font-display text-xl md:text-2xl font-bold text-brand-navy">
           {step === 1 && "LET'S GET TO KNOW YOU"}
           {step === 2 && "WHAT DO YOU NEED?"}
           {step === 3 && "TELL US ABOUT YOUR BUSINESS"}
           {step === 4 && "LET'S TALK"}
         </h3>
-        <span className="text-brand-navy font-bold font-display tracking-widest text-sm">
+        <span className="text-brand-navy font-bold font-display tracking-widest text-sm whitespace-nowrap shrink-0">
           0{step} / 04
         </span>
       </div>

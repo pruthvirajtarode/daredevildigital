@@ -61,7 +61,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="mt-16 grid grid-cols-2 gap-8 xl:col-span-2 xl:mt-0">
+          <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-8 xl:col-span-2 xl:mt-0">
             <div className="md:grid md:grid-cols-2 md:gap-8">
               {/* Explore Links */}
               <div>
@@ -115,9 +115,9 @@ export default function Footer() {
                     <Phone className="w-5 h-5 flex-shrink-0 text-brand-yellow" />
                     <a href={`tel:${contact.phone.replace(/\s+/g, '')}`}>{contact.phone}</a>
                   </li>
-                  <li className="flex items-center gap-3 text-sm leading-6 text-brand-offwhite/70 hover:text-brand-yellow transition-colors">
-                    <Mail className="w-5 h-5 flex-shrink-0 text-brand-yellow" />
-                    <a href={`mailto:${contact.email}`}>{contact.email}</a>
+                  <li className="flex items-start sm:items-center gap-3 text-sm leading-6 text-brand-offwhite/70 hover:text-brand-yellow transition-colors">
+                    <Mail className="w-5 h-5 flex-shrink-0 text-brand-yellow mt-0.5 sm:mt-0" />
+                    <a href={`mailto:${contact.email}`} className="break-all sm:break-normal">{contact.email}</a>
                   </li>
                 </ul>
               </div>

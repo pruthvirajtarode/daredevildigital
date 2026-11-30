@@ -87,29 +87,29 @@ export default function ExclusivityTracker() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="grid grid-cols-3 gap-6 bg-brand-navy/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 lg:p-8 mb-12 text-center shadow-2xl"
+          className="grid grid-cols-3 gap-2 sm:gap-6 bg-brand-navy/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 sm:p-6 lg:p-8 mb-12 text-center shadow-2xl"
         >
-          <div>
+          <div className="px-1">
             <span className="block font-display text-2xl lg:text-4xl font-bold tracking-tight text-brand-purewhite">
               {stats.total}
             </span>
-            <span className="block text-xs font-medium text-brand-offwhite/60 uppercase mt-1 tracking-wider">
-              Total niches tracked
+            <span className="block text-[10px] sm:text-xs font-medium text-brand-offwhite/60 uppercase mt-1 tracking-normal sm:tracking-wider leading-tight">
+              Total niches
             </span>
           </div>
-          <div className="border-x border-white/10 px-6">
+          <div className="border-x border-white/10 px-1 sm:px-6">
             <span className="block font-display text-2xl lg:text-4xl font-bold tracking-tight text-[#22C55E]">
               {stats.available}
             </span>
-            <span className="block text-xs font-medium text-brand-offwhite/60 uppercase mt-1 tracking-wider">
+            <span className="block text-[10px] sm:text-xs font-medium text-brand-offwhite/60 uppercase mt-1 tracking-normal sm:tracking-wider leading-tight">
               Slots available
             </span>
           </div>
-          <div>
+          <div className="px-1">
             <span className="block font-display text-2xl lg:text-4xl font-bold tracking-tight text-brand-yellow">
               {stats.taken}
             </span>
-            <span className="block text-xs font-medium text-brand-offwhite/60 uppercase mt-1 tracking-wider">
+            <span className="block text-[10px] sm:text-xs font-medium text-brand-offwhite/60 uppercase mt-1 tracking-normal sm:tracking-wider leading-tight">
               Slots taken
             </span>
           </div>

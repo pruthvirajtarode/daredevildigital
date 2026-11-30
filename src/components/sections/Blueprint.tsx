@@ -97,7 +97,7 @@ export default function Blueprint() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.15 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="lg:col-span-5 lg:sticky lg:top-32"
+            className="lg:col-span-5 lg:sticky lg:top-32 self-start"
           >
             <div className="bg-brand-navy text-brand-offwhite rounded-3xl p-8 lg:p-12 shadow-2xl border border-white/5">
               {/* Header Pricing Breakdown */}

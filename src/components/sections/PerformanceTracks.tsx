@@ -22,7 +22,7 @@ export default function PerformanceTracks() {
           <motion.div 
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
+            viewport={{ once: true, amount: 0.05 }}
             whileHover={{ y: -6 }}
             transition={{ 
               y: { duration: 0.3 },
@@ -93,7 +93,7 @@ export default function PerformanceTracks() {
           <motion.div 
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
+            viewport={{ once: true, amount: 0.05 }}
             whileHover={{ y: -6 }}
             transition={{ 
               y: { duration: 0.3 },

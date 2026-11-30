@@ -157,19 +157,19 @@ export default function Hero() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 border-y border-white/5 py-4">
-                    <div>
-                      <span className="font-mono text-[9px] text-white/40 block uppercase tracking-wider">OFFLINE MATCHES</span>
-                      <div className="flex items-baseline gap-2 mt-1">
-                        <span className="font-mono text-2xl font-bold text-brand-purewhite">1,842</span>
-                        <span className="font-mono text-[9px] text-[#22C55E] font-bold">+18.4%</span>
+                  <div className="grid grid-cols-2 gap-2 sm:gap-4 border-y border-white/5 py-4">
+                    <div className="min-w-0">
+                      <span className="font-mono text-[9px] text-white/40 block uppercase tracking-wider truncate">OFFLINE MATCHES</span>
+                      <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 mt-1">
+                        <span className="font-mono text-xl sm:text-2xl font-bold text-brand-purewhite shrink-0">1,842</span>
+                        <span className="font-mono text-[9px] text-[#22C55E] font-bold shrink-0">+18.4%</span>
                       </div>
                     </div>
-                    <div>
-                      <span className="font-mono text-[9px] text-white/40 block uppercase tracking-wider">MATCH QUALITY</span>
-                      <div className="flex items-baseline gap-2 mt-1">
-                        <span className="font-mono text-2xl font-bold text-[#22C55E]">9.4<span className="text-xs text-white/40">/10</span></span>
-                        <span className="font-mono text-[9px] text-brand-yellow font-bold uppercase">EXCELLENT</span>
+                    <div className="min-w-0">
+                      <span className="font-mono text-[9px] text-white/40 block uppercase tracking-wider truncate">MATCH QUALITY</span>
+                      <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 mt-1">
+                        <span className="font-mono text-xl sm:text-2xl font-bold text-[#22C55E] shrink-0">9.4<span className="text-xs text-white/40">/10</span></span>
+                        <span className="font-mono text-[8px] sm:text-[9px] text-brand-yellow font-bold uppercase shrink-0">EXCELLENT</span>
                       </div>
                     </div>
                   </div>
