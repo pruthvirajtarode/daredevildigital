@@ -80,7 +80,7 @@ export default function Hero() {
           </h1>
           
           <p className="text-base md:text-lg leading-relaxed text-brand-offwhite/90 mb-4">
-            From high-converting creative to server-side sales tracking, Daredevil Digital installs closed-loop Meta ad systems trained on your actual buyers — scaling predictable revenue instead of bloated CRM lists.
+            From ads that actually sell to server-side revenue tracking, Daredevil Digital builds Ad systems fed by your real buyer data growing your bottom line instead of padding your CRM with dead leads.
           </p>
 
           <p className="text-sm md:text-base leading-relaxed text-brand-offwhite/80 mb-6 border-l-2 border-brand-yellow pl-4 italic">

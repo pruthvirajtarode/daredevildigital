@@ -15,7 +15,7 @@ export default function Home() {
     <div className="overflow-hidden">
       <SEO 
         title="Home"
-        description="From high-converting creative to server-side sales tracking, Daredevil Digital installs closed-loop Meta ad systems trained on your actual buyers to scale predictable revenue."
+        description="From ads that actually sell to server-side revenue tracking, Daredevil Digital builds Ad systems fed by your real buyer data growing your bottom line instead of padding your CRM with dead leads."
       />
       {/* 1. HERO SECTION */}
       <Hero />
