@@ -1,26 +1,33 @@
 import { motion } from 'framer-motion';
 
-const words = ["META ADS", "SERVER-SIDE CAPI", "QUALIFIED BUYERS", "CLOSED-LOOP REVENUE"];
+const words = [
+  "META ADS",
+  "TIKTOK",
+  "GOOGLE",
+  "ECOMMERCE",
+  "SERVER-SIDE CAPI",
+  "QUALIFIED BUYERS",
+  "CLOSED-LOOP REVENUE"
+];
 
 export default function TrustStrip() {
   return (
     <div className="bg-brand-yellow py-6 overflow-hidden border-y-2 border-brand-charcoal/5 flex whitespace-nowrap">
       <motion.div
-        className="flex gap-16 font-display font-bold text-xl md:text-2xl tracking-widest text-brand-navy items-center px-8"
+        className="flex gap-14 font-display font-bold text-xl md:text-2xl tracking-widest text-brand-navy items-center px-7 w-max"
         animate={{
-          x: [0, -1035],
+          x: ["0%", "-50%"],
         }}
         transition={{
           repeat: Infinity,
           ease: "linear",
-          duration: 20,
+          duration: 28,
         }}
       >
-        {/* Repeat enough times to fill screen and scroll smoothly */}
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="flex gap-16 items-center">
+        {[...Array(2)].map((_, i) => (
+          <div key={i} className="flex gap-14 items-center shrink-0">
             {words.map((word, index) => (
-              <span key={`${i}-${index}`} className="flex items-center gap-16">
+              <span key={`${i}-${index}`} className="flex items-center gap-14">
                 {word}
                 <span className="text-brand-burgundy">+</span>
               </span>

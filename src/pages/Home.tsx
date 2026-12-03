@@ -44,7 +44,7 @@ export default function Home() {
           <SectionHeading 
             eyebrow="QUICK DIAGNOSTIC CALL"
             title="Book a 15-Min Signal Check Call."
-            description="Share your current ad spend, tracking setup, and lead flow—we'll check where your signals are leaking and map the right next step."
+            description="Share your current ad spend, tracking setup, and lead flow. We'll check where your signals are leaking and map the right next step."
             alignment="center"
           />
           <motion.div 

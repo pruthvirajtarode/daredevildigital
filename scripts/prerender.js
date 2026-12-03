@@ -16,6 +16,7 @@ const routes = [
   '/work',
   '/contact',
   '/signal-audit',
+  '/signal-check',
   '/audit',
   '/blueprint',
   '/faq',

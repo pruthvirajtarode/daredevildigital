@@ -10,7 +10,7 @@ export default function WhyD3() {
     {
       stat: "CAPI",
       title: "Closed-Loop Signal Architecture",
-      desc: "The Signal Loop is engineered for high-competition, high-density markets—feeding verified buyer outcomes back into ad algorithms instead of chasing empty clicks."
+      desc: "The Signal Loop is engineered for high-competition, high-density markets, feeding verified buyer outcomes back into ad algorithms instead of chasing empty clicks."
     },
     {
       stat: "1:1",

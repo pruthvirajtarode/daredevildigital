@@ -2,8 +2,12 @@ import { useEffect, useState, useRef } from 'react';
 import { motion, useAnimation, useInView, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, AlertTriangle, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { trackEvent, trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
+import { trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
+
+interface ConfigurationHealthScoreProps {
+  defaultOpenQuiz?: boolean;
+}
 
 type QuizOption = {
   label: string;
@@ -33,8 +37,8 @@ const quizQuestions: QuizQuestion[] = [
         track: 'blueprint'
       },
       {
-        label: 'S$2,000 – S$5,000 / month',
-        sublabel: 'Active spend with live pixel & lead data',
+        label: 'S$2,000 to S$5,000 / month',
+        sublabel: 'Active spend with live pixel and lead data',
         points: 15,
         track: 'audit'
       },
@@ -55,7 +59,7 @@ const quizQuestions: QuizQuestion[] = [
         label: 'Browser Pixel only (or not sure)',
         sublabel: 'Relying on standard browser cookies without server backup',
         points: 4,
-        leak: 'Browser-only tracking typically drops 25–40% of conversion signals due to iOS privacy limits and ad blockers.'
+        leak: 'Browser-only tracking typically drops 25 to 40% of conversion signals due to iOS privacy limits and ad blockers.'
       },
       {
         label: 'Basic CAPI plugin, never audited',
@@ -76,19 +80,19 @@ const quizQuestions: QuizQuestion[] = [
     question: 'Does Meta receive feedback when a lead actually qualifies or buys?',
     options: [
       {
-        label: 'No — Meta only optimizes for form fills or messages',
+        label: 'No, Meta only optimizes for form fills or messages',
         sublabel: 'Every submission is weighted equally regardless of buyer intent',
         points: 3,
         leak: 'Your campaigns are optimizing for cheap form clickers instead of real buyers, padding your CRM with dead leads.'
       },
       {
-        label: 'We track sales in a CRM, but don’t sync back to Meta',
+        label: 'We track sales in a CRM, but do not sync back to Meta',
         sublabel: 'Offline conversion outcomes stay disconnected from Ads Manager',
         points: 10,
-        leak: 'Your CRM holds valuable buyer data that Meta never sees—blocking the algorithm from finding lookalike buyers.'
+        leak: 'Your CRM holds valuable buyer data that Meta never sees, blocking the algorithm from finding lookalike buyers.'
       },
       {
-        label: 'Yes — qualified leads & closed sales feed back automatically',
+        label: 'Yes, qualified leads and closed sales feed back automatically',
         sublabel: 'Active offline conversion loop training delivery on real revenue',
         points: 20
       }
@@ -124,7 +128,7 @@ const quizQuestions: QuizQuestion[] = [
     question: 'How often do you test fresh ad hooks and monitor audience fatigue?',
     options: [
       {
-        label: 'Same 1–3 ads running until costs spike',
+        label: 'Same 1 to 3 ads running until costs spike',
         sublabel: 'Creative swaps only happen after performance drops',
         points: 5,
         leak: 'Unmonitored frequency and ad fatigue silently inflate Cost Per Qualified Lead long before most accounts react.'
@@ -144,9 +148,9 @@ const quizQuestions: QuizQuestion[] = [
   }
 ];
 
-export default function ConfigurationHealthScore() {
+export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: ConfigurationHealthScoreProps) {
   const [score, setScore] = useState(0);
-  const [mode, setMode] = useState<'overview' | 'quiz' | 'result'>('overview');
+  const [mode, setMode] = useState<'overview' | 'quiz' | 'result'>(defaultOpenQuiz ? 'quiz' : 'overview');
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, QuizOption>>({});
 
@@ -213,6 +217,13 @@ export default function ConfigurationHealthScore() {
     if (currentStep < quizQuestions.length - 1) {
       setCurrentStep((prev) => prev + 1);
     } else {
+      const finalScore = Object.values(updated).reduce((sum, opt) => sum + opt.points, 0);
+      const track = updated.spend?.track === 'blueprint' ? 'blueprint' : 'audit';
+      // Dedicated custom event for quiz completion (does NOT overlap with standard Lead events)
+      trackCustomEvent('SignalHealthCheckCompleted', {
+        score: finalScore,
+        recommended_track: track
+      });
       setMode('result');
     }
   };
@@ -256,11 +267,12 @@ export default function ConfigurationHealthScore() {
       enquiry: summaryText,
       _honey: '',
       source: 'Signal Health Check Quiz',
-      funnelType: 'quiz',
+      funnelType: 'signal_check',
       attribution: getAttribution(),
       meta: {
         eventId: metaEventId,
-        customEventName: 'SignalQuizLead',
+        skipStandardLead: true,
+        customEventName: 'SignalHealthCheckLead',
         customEventId,
         contentName: '2-Min Ad Signal Health Check',
         fbp: getCookie('_fbp'),
@@ -285,8 +297,8 @@ export default function ConfigurationHealthScore() {
         content_category: recommendedTrack === 'audit' ? 'Signal Audit' : 'Blueprint',
         score: computedScore
       };
-      trackEvent('Lead', eventParams, metaEventId);
-      trackCustomEvent('SignalQuizLead', eventParams, customEventId);
+      // Strictly fires custom SignalHealthCheckLead only — never overlaps with standard Lead events
+      trackCustomEvent('SignalHealthCheckLead', eventParams, customEventId);
       setReportSent(true);
     } catch (error) {
       console.error('Quiz submission failed:', error);
@@ -339,15 +351,15 @@ export default function ConfigurationHealthScore() {
                   <button
                     type="button"
                     onClick={() => setMode('quiz')}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-7 py-4 font-bold text-sm uppercase tracking-wider shadow-md cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-7 py-4 font-bold text-sm text-center uppercase tracking-wider shadow-md cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4" />
-                    Take the 2-Min Signal Score Check
-                    <ArrowRight className="w-4 h-4" />
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span>Take the 2-Min Signal Score Check</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                   <Link
                     to="/contact"
-                    className="inline-flex items-center justify-center rounded-full border-2 border-brand-navy/20 text-brand-navy hover:border-brand-navy px-6 py-3.5 font-bold text-xs uppercase tracking-wider transition-all"
+                    className="inline-flex items-center justify-center rounded-full border-2 border-brand-navy/20 text-brand-navy hover:border-brand-navy px-6 py-3.5 font-bold text-xs text-center uppercase tracking-wider transition-all"
                   >
                     Book a 15-Min Signal Check Call
                   </Link>
@@ -573,19 +585,21 @@ export default function ConfigurationHealthScore() {
                 <div className="mt-8 flex flex-col sm:flex-row gap-3">
                   <Link
                     to={recommendedTrack === 'audit' ? '/signal-audit#audit-form' : '/blueprint#blueprint-form'}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all px-6 py-3.5 font-bold text-xs sm:text-sm uppercase tracking-wider shadow-md"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all px-6 py-3.5 font-bold text-xs sm:text-sm text-center uppercase tracking-wider shadow-md"
                   >
-                    {recommendedTrack === 'audit'
-                      ? 'Book the Lead Engine Audit (S$799)'
-                      : 'Get the Strategic Blueprint (S$699)'}
-                    <ArrowRight className="w-4 h-4" />
+                    <span className="text-center">
+                      {recommendedTrack === 'audit'
+                        ? 'Book the Lead Engine Audit (S$799)'
+                        : 'Get the Strategic Blueprint (S$699)'}
+                    </span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
                   </Link>
                   <button
                     type="button"
                     onClick={handleResetQuiz}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 text-brand-offwhite hover:border-brand-yellow hover:text-brand-yellow transition-all px-5 py-3.5 text-xs font-bold uppercase tracking-wider cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 text-brand-offwhite hover:border-brand-yellow hover:text-brand-yellow transition-all px-5 py-3.5 text-xs text-center font-bold uppercase tracking-wider cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Retake Check
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Retake Check
                   </button>
                 </div>
               </div>
@@ -617,7 +631,7 @@ export default function ConfigurationHealthScore() {
                       Want a 15-Min Signal Check Call?
                     </h4>
                     <p className="text-sm text-brand-charcoal/70 mb-6 leading-relaxed">
-                      Drop your details below and we’ll review your {computedScore}/100 score with you on a quick 15-minute screen-share—no prep work required.
+                      Drop your details below and we’ll review your {computedScore}/100 score with you on a quick 15-minute screen-share with no prep work required.
                     </p>
                     <form onSubmit={handleSendReport} className="space-y-4">
                       <div>

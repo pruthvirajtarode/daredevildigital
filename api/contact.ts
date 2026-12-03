@@ -85,10 +85,11 @@ async function sendMetaLeadEvent(req: VercelRequest, data: any) {
     funnel_type: clean(data.funnelType || 'general', 40)
   };
 
-  // Always send standard "Lead" event, plus dedicated custom funnel event
-  // (e.g. AuditFormLead, BlueprintFormLead, SignalQuizLead) when provided.
-  const events: Record<string, unknown>[] = [
-    {
+  // Send standard "Lead" event unless explicitly isolated (e.g. dedicated Signal Health Check quiz event)
+  const events: Record<string, unknown>[] = [];
+
+  if (!meta.skipStandardLead) {
+    events.push({
       event_name: 'Lead',
       event_time: eventTime,
       event_id: meta.eventId,
@@ -96,8 +97,8 @@ async function sendMetaLeadEvent(req: VercelRequest, data: any) {
       event_source_url: meta.eventSourceUrl || req.headers.referer,
       user_data: userData,
       custom_data: customData
-    }
-  ];
+    });
+  }
 
   const customEventName = clean(meta.customEventName, 60);
   if (customEventName && customEventName !== 'Lead') {
@@ -111,6 +112,8 @@ async function sendMetaLeadEvent(req: VercelRequest, data: any) {
       custom_data: customData
     });
   }
+
+  if (events.length === 0) return;
 
   const body: Record<string, unknown> = {
     data: events

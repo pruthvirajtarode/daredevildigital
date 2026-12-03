@@ -21,7 +21,7 @@ export default function About() {
     {
       label: "CAPI",
       title: "Closed-Loop Signal Engineering",
-      desc: "Built specifically to connect offline CRM outcomes directly to ad platform algorithms—replacing vanity form metrics with real buyer data."
+      desc: "Built specifically to connect offline CRM outcomes directly to ad platform algorithms, replacing vanity form metrics with real buyer data."
     }
   ];
 

@@ -11,6 +11,7 @@ import SignalAuditPage from './pages/SignalAuditPage';
 import FAQPage from './pages/FAQPage';
 import AuditPage from './pages/AuditPage';
 import BlueprintPage from './pages/BlueprintPage';
+import SignalCheckPage from './pages/SignalCheckPage';
 import LeadAgentPage from './pages/LeadAgentPage';
 import MetaPixelRouteTracker from './components/MetaPixelRouteTracker';
 
@@ -30,6 +31,7 @@ function App() {
           
           {/* Separate pages for sections */}
           <Route path="/signal-audit" element={<SignalAuditPage />} />
+          <Route path="/signal-check" element={<SignalCheckPage />} />
           <Route path="/audit" element={<AuditPage />} />
           <Route path="/blueprint" element={<BlueprintPage />} />
           <Route path="/faq" element={<FAQPage />} />

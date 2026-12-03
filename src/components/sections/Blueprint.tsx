@@ -34,7 +34,7 @@ export default function Blueprint() {
     {
       num: "06",
       name: "90 day Execution Roadmap",
-      desc: "Weeks 1–4 (Launch), 5–8 (Optimize), 9–12 (Scale) milestones, metrics, and threshold decision targets."
+      desc: "Weeks 1 to 4 (Launch), 5 to 8 (Optimize), 9 to 12 (Scale) milestones, metrics, and threshold decision targets."
     }
   ];
 
@@ -190,7 +190,7 @@ export default function Blueprint() {
                 rel="noreferrer"
                 className="inline-flex items-center justify-center w-full rounded-full bg-[#25D366] text-white hover:bg-[#20b858] transition-all px-6 py-3 font-bold text-center text-xs shadow-sm uppercase tracking-wider"
               >
-                Or WhatsApp Us Directly
+                WhatsApp Us Directly
               </a>
               <span className="block text-center text-xs text-brand-offwhite/60 mt-3">
                 * Strategic blueprints delivered within 7 business days from briefing.

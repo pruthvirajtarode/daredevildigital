@@ -243,19 +243,19 @@ function enrichLead(lead: InputLead, audit: Awaited<ReturnType<typeof auditWebsi
 
   let priority: EnrichedLead['priority'] = 'REVIEW';
   let recommendedOffer = 'Check Meta Ad Library First';
-  let pitchNote = 'Website blocked automated check or timed out — click Meta Ad Library to check active ads manually.';
+  let pitchNote = 'Website blocked automated check or timed out. Click Meta Ad Library to check active ads manually.';
 
   if (audit.metaPixel.startsWith('YES')) {
     priority = 'HOT (AUDIT)';
     recommendedOffer = 'Lead Engine Audit (S$799) / Testimonial Pilot';
-    pitchNote = 'Meta Pixel is live! High chance of browser-only tracking — pitch a quick Signal & CAPI gap check.';
+    pitchNote = 'Meta Pixel is live! High chance of browser-only tracking. Pitch a quick Signal & CAPI gap check.';
   } else if (audit.metaPixel === 'NO' && audit.siteStatus === 'Online') {
     priority = audit.googleTag !== 'NONE' ? 'HOT (CATALYST)' : 'WARM (CATALYST)';
     recommendedOffer = 'Strategic Blueprint (S$699) / Catalyst Pilot';
     pitchNote =
       audit.googleTag !== 'NONE'
-        ? 'Running Google tracking with ZERO Meta Pixel — strong catalyst fit to launch Meta + WhatsApp lead flow.'
-        : 'Old-school site with NO Meta Pixel or ad tags — great catalyst opportunity to build their first lead system.';
+        ? 'Running Google tracking with ZERO Meta Pixel. Strong catalyst fit to launch Meta + WhatsApp lead flow.'
+        : 'Old-school site with NO Meta Pixel or ad tags. Great catalyst opportunity to build their first lead system.';
   }
 
   const existingEmail = clean(lead.email, 160);
