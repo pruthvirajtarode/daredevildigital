@@ -22,7 +22,7 @@ export default function Contact() {
     <div className="min-h-screen bg-brand-offwhite">
       <SEO 
         title="Contact Us"
-        description="Get in touch with Daredevil Digital. Let's discuss your business, your challenges, and build a digital strategy for growth in Singapore."
+        description="Get in touch with Daredevil Digital to book a 15-minute signal check call or discuss your paid acquisition and lead generation system."
       />
       <section className="pt-8 lg:pt-12 pb-8 lg:pb-12 bg-brand-navy">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 text-center">

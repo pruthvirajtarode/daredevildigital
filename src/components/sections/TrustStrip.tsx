@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 
-const words = ["STRATEGY", "CREATIVE", "ANALYTICS", "DIGITAL EXPERIENCE"];
+const words = ["META ADS", "SERVER-SIDE CAPI", "QUALIFIED BUYERS", "CLOSED-LOOP REVENUE"];
 
 export default function TrustStrip() {
   return (

@@ -13,8 +13,8 @@ export default function SEO({
   canonicalUrl = 'https://daredevildigital.com', 
   ogImage = 'https://daredevildigital.com/images/hero-bg.png' 
 }: SEOProps) {
-  const defaultTitle = 'Daredevil Digital | Digital Marketing & Lead Generation Singapore';
-  const defaultDescription = 'Daredevil Digital helps Singapore businesses strengthen their digital presence, improve paid social performance and build lead generation systems around real business outcomes.';
+  const defaultTitle = 'Daredevil Digital | Performance Marketing & Lead Generation Systems';
+  const defaultDescription = 'From ads that actually sell to server-side revenue tracking, Daredevil Digital builds Meta ad systems fed by real buyer data to grow your bottom line.';
   
   const finalTitle = title ? `${title} | Daredevil Digital` : defaultTitle;
   const finalDescription = description || defaultDescription;

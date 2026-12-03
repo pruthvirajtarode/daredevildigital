@@ -45,7 +45,7 @@ export default function CTASection() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-6">
             <Link
-              to="/contact"
+              to="/signal-audit#audit-form"
               className="inline-flex items-center justify-center rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite hover:text-brand-navy transition-all px-8 py-4 font-bold text-center text-base shadow-md uppercase tracking-wider w-full sm:w-auto"
             >
               Book a Lead Engine Audit
@@ -54,7 +54,7 @@ export default function CTASection() {
 
           <p className="text-sm text-brand-offwhite/60 mb-12">
             Not ready for the audit?{" "}
-            <Link to="/contact" className="text-brand-yellow hover:underline transition-all">
+            <Link to="/blueprint#blueprint-form" className="text-brand-yellow hover:underline transition-all">
               Start with the Blueprint →
             </Link>
           </p>

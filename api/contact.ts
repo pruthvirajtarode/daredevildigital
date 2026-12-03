@@ -68,31 +68,52 @@ async function sendMetaLeadEvent(req: VercelRequest, data: any) {
   // Meta needs the country code; local Singapore numbers are 8 digits
   if (phoneDigits && phoneDigits.length === 8) phoneDigits = '65' + phoneDigits;
 
+  const eventTime = Math.floor(Date.now() / 1000);
+  const userData = {
+    em: sha256(data.email),
+    ph: sha256(phoneDigits),
+    fn: sha256(data.firstName),
+    ln: sha256(data.lastName),
+    client_ip_address: forwardedFor || req.socket?.remoteAddress,
+    client_user_agent: req.headers['user-agent'],
+    fbp: meta.fbp,
+    fbc: meta.fbc
+  };
+  const customData = {
+    content_name: clean(meta.contentName || data.source || 'Website Contact Form', 100),
+    content_category: Array.isArray(data.services) ? data.services.join(', ') : undefined,
+    funnel_type: clean(data.funnelType || 'general', 40)
+  };
+
+  // Always send standard "Lead" event, plus dedicated custom funnel event
+  // (e.g. AuditFormLead, BlueprintFormLead, SignalQuizLead) when provided.
+  const events: Record<string, unknown>[] = [
+    {
+      event_name: 'Lead',
+      event_time: eventTime,
+      event_id: meta.eventId,
+      action_source: 'website',
+      event_source_url: meta.eventSourceUrl || req.headers.referer,
+      user_data: userData,
+      custom_data: customData
+    }
+  ];
+
+  const customEventName = clean(meta.customEventName, 60);
+  if (customEventName && customEventName !== 'Lead') {
+    events.push({
+      event_name: customEventName,
+      event_time: eventTime,
+      event_id: meta.customEventId || `${meta.eventId}_custom`,
+      action_source: 'website',
+      event_source_url: meta.eventSourceUrl || req.headers.referer,
+      user_data: userData,
+      custom_data: customData
+    });
+  }
+
   const body: Record<string, unknown> = {
-    data: [
-      {
-        event_name: 'Lead',
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: meta.eventId,
-        action_source: 'website',
-        event_source_url: meta.eventSourceUrl || req.headers.referer,
-        user_data: {
-          em: sha256(data.email),
-          ph: sha256(phoneDigits),
-          fn: sha256(data.firstName),
-          ln: sha256(data.lastName),
-          country: sha256('sg'),
-          client_ip_address: forwardedFor || req.socket?.remoteAddress,
-          client_user_agent: req.headers['user-agent'],
-          fbp: meta.fbp,
-          fbc: meta.fbc
-        },
-        custom_data: {
-          content_name: 'Website Contact Form',
-          content_category: Array.isArray(data.services) ? data.services.join(', ') : undefined
-        }
-      }
-    ]
+    data: events
   };
 
   // Optional: set META_TEST_EVENT_CODE to see events under Events Manager → Test events

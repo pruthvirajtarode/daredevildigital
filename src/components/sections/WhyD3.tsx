@@ -5,12 +5,12 @@ export default function WhyD3() {
     {
       stat: "5yr",
       title: "APAC Account Management for META",
-      desc: "Managed substantial ad spend across 100+ advertisers inside Meta. Pattern recognition on how Singapore accounts saturate comes from seeing it occur at scale."
+      desc: "Managed substantial ad spend across 100+ advertisers inside Meta. Pattern recognition on how competitive ad accounts saturate comes from seeing it occur at scale."
     },
     {
-      stat: "SG",
-      title: "Singapore Specific Architecture",
-      desc: "The Signal Loop is engineered for Singapore's constraints, not adapted from larger markets. Four million reachable adults requires a different playbook."
+      stat: "CAPI",
+      title: "Closed-Loop Signal Architecture",
+      desc: "The Signal Loop is engineered for high-competition, high-density markets—feeding verified buyer outcomes back into ad algorithms instead of chasing empty clicks."
     },
     {
       stat: "1:1",

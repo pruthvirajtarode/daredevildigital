@@ -22,7 +22,7 @@ export default function ServiceDetail() {
       <div className="pt-20 min-h-screen bg-brand-offwhite">
         <SEO 
           title="Performance Marketing & Lead Gen"
-          description="A Singapore based marketing engineering service feeding CRM outcome data directly back to ad platform machine learning algorithms."
+          description="A specialized marketing engineering service feeding CRM outcome data directly back to ad platform machine learning algorithms."
         />
         {/* Subpage Header */}
         <section className="pt-4 lg:pt-6 pb-6 lg:pb-8 bg-brand-navy text-brand-offwhite">
@@ -30,7 +30,7 @@ export default function ServiceDetail() {
             <SectionHeading 
               eyebrow="SPECIALIZED SYSTEM"
               title="PERFORMANCE SOCIAL & LEAD GENERATION SYSTEMS"
-              description="A Singapore based marketing engineering service feeding CRM outcome data directly back to ad platform machine learning algorithms."
+              description="A specialized marketing engineering service feeding CRM outcome data directly back to ad platform machine learning algorithms."
               theme="dark"
               alignment="center"
               as="h1"

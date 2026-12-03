@@ -82,6 +82,20 @@ export function trackEvent(
   else window.fbq('track', eventName, params);
 }
 
+/**
+ * Fire a custom event (e.g. AuditFormLead, BlueprintFormLead, SignalQuizLead)
+ * so individual Meta campaigns can optimize strictly on their own landing-page event.
+ */
+export function trackCustomEvent(
+  eventName: string,
+  params: Record<string, unknown> = {},
+  eventId?: string
+): void {
+  if (!isEnabled() || !window.fbq) return;
+  if (eventId) window.fbq('trackCustom', eventName, params, { eventID: eventId });
+  else window.fbq('trackCustom', eventName, params);
+}
+
 /** Read a cookie set by the Pixel (_fbp / _fbc) to pass to the Conversions API. */
 export function getCookie(name: string): string | undefined {
   if (typeof document === 'undefined') return undefined;

@@ -1,9 +1,48 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Button from '../ui/Button';
-import { trackEvent, getCookie, generateEventId } from '../../lib/metaPixel';
+import { trackEvent, trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
+
+export type FunnelType = 'general' | 'audit' | 'blueprint';
+
+interface ContactFormProps {
+  funnel?: FunnelType;
+}
+
+const funnelMetaConfig: Record<FunnelType, {
+  source: string;
+  contentName: string;
+  customEventName?: string;
+  defaultServices: string[];
+  badge?: string;
+  submitLabel: string;
+}> = {
+  general: {
+    source: 'Contact Form',
+    contentName: 'Website Contact Form',
+    defaultServices: [],
+    submitLabel: 'BOOK 15-MIN SIGNAL CHECK'
+  },
+  audit: {
+    source: 'Audit Form',
+    contentName: 'Lead Engine Audit Form',
+    customEventName: 'AuditFormLead',
+    defaultServices: ['Signal Audit'],
+    badge: 'LEAD ENGINE AUDIT · DEDICATED APPLICATION',
+    submitLabel: 'REQUEST MY LEAD ENGINE AUDIT'
+  },
+  blueprint: {
+    source: 'Blueprint Form',
+    contentName: 'Strategic Blueprint Form',
+    customEventName: 'BlueprintFormLead',
+    defaultServices: ['Blueprint'],
+    badge: 'STRATEGIC BLUEPRINT · DEDICATED APPLICATION',
+    submitLabel: 'REQUEST MY STRATEGIC BLUEPRINT'
+  }
+};
 
 const servicesOptions = [
   'Signal Audit',
@@ -17,7 +56,14 @@ const servicesOptions = [
   'Other'
 ];
 
-export default function ContactForm() {
+export default function ContactForm({ funnel }: ContactFormProps) {
+  const [searchParams] = useSearchParams();
+  const urlFunnel = searchParams.get('funnel');
+  const activeFunnel: FunnelType =
+    funnel ||
+    (urlFunnel === 'audit' || urlFunnel === 'blueprint' ? urlFunnel : 'general');
+  const funnelConfig = funnelMetaConfig[activeFunnel];
+
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -27,7 +73,7 @@ export default function ContactForm() {
     lastName: '',
     businessName: '',
     website: '',
-    services: [] as string[],
+    services: funnelConfig.defaultServices as string[],
     monthlyRevenue: '',
     paidAdsBudget: '',
     challenge: '',
@@ -67,15 +113,22 @@ export default function ContactForm() {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Shared ID so Meta deduplicates the browser Pixel + Conversions API events
-    const metaEventId = generateEventId('lead');
+    // Shared IDs so Meta deduplicates browser Pixel + Conversions API events
+    const metaEventId = generateEventId(activeFunnel === 'general' ? 'lead' : activeFunnel);
+    const customEventId = funnelConfig.customEventName
+      ? generateEventId(`${activeFunnel}_custom`)
+      : undefined;
 
     const payload = {
       ...formData,
-      source: 'Contact Form',
+      source: funnelConfig.source,
+      funnelType: activeFunnel,
       attribution: getAttribution(),
       meta: {
         eventId: metaEventId,
+        customEventName: funnelConfig.customEventName,
+        customEventId,
+        contentName: funnelConfig.contentName,
         fbp: getCookie('_fbp'),
         fbc: getCookie('_fbc'),
         eventSourceUrl: window.location.href
@@ -93,11 +146,16 @@ export default function ContactForm() {
         throw new Error('Failed to submit form');
       }
       
-      trackEvent(
-        'Lead',
-        { content_name: 'Website Contact Form', content_category: formData.services.join(', ') },
-        metaEventId
-      );
+      const eventParams = {
+        content_name: funnelConfig.contentName,
+        content_category: formData.services.join(', '),
+        funnel_type: activeFunnel
+      };
+
+      trackEvent('Lead', eventParams, metaEventId);
+      if (funnelConfig.customEventName) {
+        trackCustomEvent(funnelConfig.customEventName, eventParams, customEventId);
+      }
 
       setIsSubmitting(false);
       setIsSuccess(true);
@@ -128,7 +186,14 @@ export default function ContactForm() {
   }
 
   return (
-    <div className="bg-brand-purewhite p-8 md:p-12 rounded-2xl shadow-xl max-w-3xl mx-auto w-full">
+    <div className="bg-brand-purewhite p-8 md:p-12 rounded-2xl shadow-xl max-w-3xl mx-auto w-full border border-brand-charcoal/5">
+      {funnelConfig.badge && (
+        <div className="mb-4">
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-mono font-bold tracking-wider uppercase bg-brand-navy/5 text-brand-burgundy border border-brand-burgundy/20">
+            {funnelConfig.badge}
+          </span>
+        </div>
+      )}
       <div className="mb-8 flex justify-between items-center border-b border-brand-charcoal/10 pb-6 gap-4">
         <h3 className="font-display text-xl md:text-2xl font-bold text-brand-navy">
           {step === 1 && "LET'S GET TO KNOW YOU"}
@@ -256,7 +321,7 @@ export default function ContactForm() {
             </Button>
           ) : (
             <Button type="submit" variant="secondary" disabled={isSubmitting}>
-              {isSubmitting ? 'SUBMITTING...' : 'SUBMIT ENQUIRY'} <ArrowRight className="w-4 h-4 ml-2" />
+              {isSubmitting ? 'SUBMITTING...' : funnelConfig.submitLabel} <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           )}
         </div>

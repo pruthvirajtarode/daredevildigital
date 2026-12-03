@@ -26,7 +26,7 @@ export default function Work() {
     <div className="min-h-screen bg-brand-purewhite">
       <SEO 
         title="Work"
-        description="A showcase of our digital marketing capabilities, strategic thinking, and digital execution for Singapore businesses."
+        description="A showcase of our digital marketing capabilities, strategic thinking, and digital execution."
       />
       <section className="pt-4 lg:pt-6 pb-6 lg:pb-8 border-b border-brand-charcoal/5 bg-brand-offwhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 text-center">

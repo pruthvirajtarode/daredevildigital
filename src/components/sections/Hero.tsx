@@ -88,11 +88,11 @@ export default function Hero() {
           </p>
 
           <div className="flex flex-col gap-4 w-full max-w-md">
-            <Button href="/contact" variant="secondary" size="lg" fullWidth className="uppercase">
-              BOOK A FREE CONSULT
+            <Button href="/#health-score" variant="secondary" size="lg" fullWidth className="uppercase">
+              TAKE THE 2-MIN SIGNAL SCORE CHECK
             </Button>
-            <Button href="/signal-audit" variant="outline-light" size="lg" fullWidth className="uppercase">
-              SEE HOW THE SIGNAL LOOP WORKS
+            <Button href="/contact" variant="outline-light" size="lg" fullWidth className="uppercase">
+              BOOK A 15-MIN SIGNAL CHECK CALL
             </Button>
           </div>
           

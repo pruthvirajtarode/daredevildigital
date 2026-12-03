@@ -14,7 +14,7 @@ export default function Blueprint() {
     {
       num: "02",
       name: "Audience Architecture",
-      desc: "Target demographics, psychographics, and Singapore Specific triggers. Mapping who Meta searches for."
+      desc: "Target demographics, psychographics, and market-specific buyer triggers. Mapping who Meta searches for."
     },
     {
       num: "03",
@@ -164,7 +164,7 @@ export default function Blueprint() {
               <div className="space-y-3 mb-8">
                 {[
                   "Ideal lead profiling and qualification thresholds",
-                  "Singapore focused ad targeting blueprints",
+                  "Market-focused ad targeting blueprints",
                   "Optimum form layout design & questioning mapping",
                   "Execution ad account build structure blueprint",
                   "Visual format layout & script writing direction",
@@ -179,12 +179,18 @@ export default function Blueprint() {
               </div>
 
               <a
-                href="https://wa.me/6588240612"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center w-full rounded-full bg-[#25D366] text-white hover:bg-[#20b858] transition-all px-8 py-4 font-bold text-center text-base shadow-md uppercase tracking-wider"
+                href="#blueprint-form"
+                className="inline-flex items-center justify-center w-full rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all px-8 py-4 font-bold text-center text-base shadow-md uppercase tracking-wider mb-3"
               >
                 Get the Blueprint for {pricing.blueprint.current}
+              </a>
+              <a
+                href={`${contact.whatsapp}?text=${encodeURIComponent("Hi Daredevil Digital, I'm interested in the Strategic Blueprint (S$699).")}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center w-full rounded-full bg-[#25D366] text-white hover:bg-[#20b858] transition-all px-6 py-3 font-bold text-center text-xs shadow-sm uppercase tracking-wider"
+              >
+                Or WhatsApp Us Directly
               </a>
               <span className="block text-center text-xs text-brand-offwhite/60 mt-3">
                 * Strategic blueprints delivered within 7 business days from briefing.

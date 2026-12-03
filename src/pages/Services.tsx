@@ -11,7 +11,7 @@ export default function Services() {
     <div className="min-h-screen bg-brand-purewhite">
       <SEO 
         title="Services"
-        description="Performance Marketing, Social Strategy, and Creative Execution for Singapore businesses."
+        description="Performance Marketing, Server-Side Tracking, and Creative Execution built to bring in real buyers."
       />
       {/* Hero */}
       <section className="pt-6 lg:pt-8 pb-6 lg:pb-8 bg-brand-navy text-brand-offwhite">

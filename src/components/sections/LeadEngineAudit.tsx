@@ -22,7 +22,7 @@ export default function LeadEngineAudit() {
       num: "03",
       name: "Saturation Check",
       weight: "15%",
-      desc: "Audience size thresholds, frequency trends, CPM trajectories, and first-impression ratios (the Singapore killer)."
+      desc: "Audience size thresholds, frequency trends, CPM trajectories, and first-impression ratios (the high-frequency budget killer)."
     },
     {
       num: "04",
@@ -111,7 +111,7 @@ export default function LeadEngineAudit() {
                   QUALIFICATION CRITERIA
                 </div>
                 <p className="text-xs text-brand-charcoal/70 leading-relaxed">
-                  Singapore targeted lead generation businesses spending S$2,000/month or more on Meta, running campaigns continuously for 60+ days.
+                  Active lead generation businesses spending S$2,000/month or more on Meta, running campaigns continuously for 60+ days.
                 </p>
               </div>
 
@@ -131,7 +131,7 @@ export default function LeadEngineAudit() {
               </div>
 
               <Link
-                to="/contact"
+                to="/signal-audit#audit-form"
                 className="inline-flex items-center justify-center w-full rounded-full bg-[#25D366] text-white hover:bg-[#20b858] transition-all px-8 py-4 font-bold text-center text-base shadow-md uppercase tracking-wider"
               >
                 Book your Lead Engine Audit

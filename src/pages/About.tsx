@@ -15,13 +15,13 @@ export default function About() {
     },
     {
       label: "100+",
-      title: "Regional Advertisers Audited",
-      desc: "Analyzing lead generation setups across Singapore, Australia, and Southeast Asia. Identified the exact points where ad delivery algorithms fail in small, high density markets."
+      title: "Advertisers Audited Across APAC",
+      desc: "Analyzing lead generation setups across Singapore, Australia, and Southeast Asia. Identified the exact points where ad delivery algorithms fail in high-competition markets."
     },
     {
-      label: "SG",
-      title: "Singapore Target Specialty",
-      desc: "Built specifically to navigate this market's unique constraints. We focus on connecting CAPI offline outcomes directly to CRM data databases rather than generic tracking."
+      label: "CAPI",
+      title: "Closed-Loop Signal Engineering",
+      desc: "Built specifically to connect offline CRM outcomes directly to ad platform algorithms—replacing vanity form metrics with real buyer data."
     }
   ];
 
@@ -29,14 +29,14 @@ export default function About() {
     <div className="min-h-screen bg-brand-offwhite">
       <SEO 
         title="About"
-        description="Learn about Daredevil Digital, a Singapore based digital marketing agency founded by a former Meta APAC account manager."
+        description="Learn about Daredevil Digital, a boutique performance marketing agency founded by a former Meta APAC account manager."
       />
       {/* Hero */}
       <section className="pt-4 lg:pt-6 pb-6 lg:pb-8 bg-brand-navy text-brand-offwhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 text-center">
           <SectionHeading 
             title="THE AGENCY IS THE OPERATOR. THAT'S THE POINT."
-            description="We are a boutique Singapore paid social agency built to solve lead generation quality issues by aligning Meta campaign learning with CRM data feedback."
+            description="We are a boutique paid social agency built to solve lead generation quality issues by aligning Meta campaign learning with real CRM buyer feedback."
             theme="dark"
             alignment="center"
             as="h1"
@@ -54,7 +54,7 @@ export default function About() {
               />
               <div className="space-y-6 text-brand-charcoal/80 text-lg leading-relaxed">
                 <p>
-                  Daredevil Digital was established because we saw Singapore advertisers burning budgets on pixel only setups. Most agencies launch campaigns, watch for form conversions, and report lead volume. But a form fill is not a client.
+                  Daredevil Digital was established because we saw advertisers burning budgets on pixel-only setups. Most agencies launch campaigns, watch for form conversions, and report lead volume. But a form fill is not a client.
                 </p>
                 <p>
                   We change the economics of lead generation by implementing the Signal Loop: routing offline events (qualified leads, appointment bookings, closed deals) directly back to ad algorithms.

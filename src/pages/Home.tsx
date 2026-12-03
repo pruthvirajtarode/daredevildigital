@@ -42,9 +42,9 @@ export default function Home() {
       <section id="contact-home" className="py-12 bg-brand-offwhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <SectionHeading 
-            eyebrow="GET IN TOUCH"
-            title="Start a Conversation."
-            description="Provide details regarding your current ad spend, website setup, and lead mechanics, and we will prepare a plan."
+            eyebrow="QUICK DIAGNOSTIC CALL"
+            title="Book a 15-Min Signal Check Call."
+            description="Share your current ad spend, tracking setup, and lead flow—we'll check where your signals are leaking and map the right next step."
             alignment="center"
           />
           <motion.div 
