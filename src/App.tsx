@@ -11,6 +11,7 @@ import SignalAuditPage from './pages/SignalAuditPage';
 import FAQPage from './pages/FAQPage';
 import AuditPage from './pages/AuditPage';
 import BlueprintPage from './pages/BlueprintPage';
+import LeadAgentPage from './pages/LeadAgentPage';
 import MetaPixelRouteTracker from './components/MetaPixelRouteTracker';
 
 function App() {
@@ -35,6 +36,8 @@ function App() {
           
           <Route path="/work" element={<Work />} />
           <Route path="/contact" element={<Contact />} />
+          {/* Private internal Lead Finder Agent (password-protected, not linked publicly) */}
+          <Route path="/internal/lead-agent" element={<LeadAgentPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>

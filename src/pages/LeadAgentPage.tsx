@@ -1,0 +1,1008 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Helmet } from 'react-helmet-async';
+import {
+  Lock,
+  LogOut,
+  Search,
+  Upload,
+  Download,
+  ExternalLink,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  Globe,
+  RefreshCw,
+  Trash2,
+  Eye,
+  EyeOff
+} from 'lucide-react';
+import Logo from '../components/ui/Logo';
+
+type EnrichedLead = {
+  id: string;
+  niche: string;
+  companyName: string;
+  website: string;
+  email: string;
+  phone: string;
+  rating: string;
+  address: string;
+  services: string;
+  siteStatus: string;
+  metaPixel: string;
+  googleTag: string;
+  whatsappWidget: string;
+  priority: 'HOT (AUDIT)' | 'HOT (CATALYST)' | 'WARM (CATALYST)' | 'REVIEW';
+  recommendedOffer: string;
+  pitchNote: string;
+  metaAdLibraryUrl: string;
+};
+
+type InputLead = {
+  companyName: string;
+  website: string;
+  niche?: string;
+  email?: string;
+  phone?: string;
+  services?: string;
+};
+
+const QUICK_PRESETS = [
+  { label: 'Aircon · SG', niche: 'Aircon servicing', location: 'Singapore', country: 'SG' },
+  { label: 'Plumbing · SG', niche: 'Plumbing services', location: 'Singapore', country: 'SG' },
+  { label: 'Waterproofing · SG', niche: 'Waterproofing contractor', location: 'Singapore', country: 'SG' },
+  { label: 'Dental · SG', niche: 'Dental clinic', location: 'Singapore', country: 'SG' },
+  { label: 'Interior Design · SG', niche: 'Interior design', location: 'Singapore', country: 'SG' },
+  { label: 'Plumbing · AU', niche: 'Plumber', location: 'Sydney', country: 'AU' }
+];
+
+const STORAGE_KEY_RESULTS = 'd3_lead_agent_results_v1';
+const SESSION_KEY_PASS = 'd3_lead_agent_pass_v1';
+
+function parseSimpleCSV(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((h) => h.trim().toLowerCase());
+  return rows
+    .slice(1)
+    .filter((r) => r.some((c) => c.trim() !== ''))
+    .map((r) => {
+      const obj: Record<string, string> = {};
+      headers.forEach((h, i) => {
+        obj[h] = (r[i] ?? '').trim();
+      });
+      return obj;
+    });
+}
+
+function escapeCSV(val: unknown): string {
+  const str = String(val ?? '');
+  if (/[",\r\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+  return str;
+}
+
+export default function LeadAgentPage() {
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [googlePlacesConfigured, setGooglePlacesConfigured] = useState<boolean | null>(null);
+  const [authError, setAuthError] = useState('');
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  // Active workspace tab
+  const [activeTab, setActiveTab] = useState<'discover' | 'audit'>('discover');
+
+  // Discover form state
+  const [niche, setNiche] = useState('Aircon servicing');
+  const [location, setLocation] = useState('Singapore');
+  const [country, setCountry] = useState('SG');
+  const [limit, setLimit] = useState(15);
+
+  // Manual URL / CSV Audit state
+  const [manualNiche, setManualNiche] = useState('Aircon');
+  const [manualText, setManualText] = useState(
+    'Airmaxx Aircon, https://airmaxxaircon.com\nLetscool Aircon, https://letscoolaircon.com.sg\nKiasu Plumber, https://kiasuplumber.com'
+  );
+  const [csvFileName, setCsvFileName] = useState('');
+  const [uploadedRows, setUploadedRows] = useState<InputLead[]>([]);
+
+  // Run state & results
+  const [isRunning, setIsRunning] = useState(false);
+  const [runStatus, setRunStatus] = useState('');
+  const [runError, setRunError] = useState('');
+  const [leads, setLeads] = useState<EnrichedLead[]>([]);
+
+  // Filtering
+  const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Load saved results & check existing session
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_RESULTS);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setLeads(parsed);
+      }
+    } catch {
+      // Ignore malformed storage
+    }
+
+    const savedPass = sessionStorage.getItem(SESSION_KEY_PASS);
+    if (savedPass) {
+      verifyAndUnlock(savedPass, true);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_RESULTS, JSON.stringify(leads));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [leads]);
+
+  const verifyAndUnlock = async (passToCheck: string, silent = false) => {
+    if (!passToCheck.trim()) return;
+    if (!silent) {
+      setIsAuthenticating(true);
+      setAuthError('');
+    }
+    try {
+      const resp = await fetch('/api/lead-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', password: passToCheck.trim() })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        if (!silent) setAuthError(data.message || 'Invalid access passcode.');
+        sessionStorage.removeItem(SESSION_KEY_PASS);
+        setIsUnlocked(false);
+        return;
+      }
+      setPassword(passToCheck.trim());
+      sessionStorage.setItem(SESSION_KEY_PASS, passToCheck.trim());
+      setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
+      setIsUnlocked(true);
+      if (!data.googlePlacesConfigured) {
+        setActiveTab('audit');
+      }
+    } catch {
+      if (!silent) setAuthError('Could not connect to the D3 Lead Agent API. Make sure this is running on Vercel.');
+    } finally {
+      if (!silent) setIsAuthenticating(false);
+    }
+  };
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    verifyAndUnlock(password, false);
+  };
+
+  const handleSignOut = () => {
+    sessionStorage.removeItem(SESSION_KEY_PASS);
+    setPassword('');
+    setIsUnlocked(false);
+    setAuthError('');
+  };
+
+  const mergeLeads = (incoming: EnrichedLead[]) => {
+    setLeads((prev) => {
+      const existingKeys = new Set(
+        prev.map((l) => (l.website || l.companyName).toLowerCase().trim())
+      );
+      const fresh = incoming.filter(
+        (l) => !existingKeys.has((l.website || l.companyName).toLowerCase().trim())
+      );
+      return [...fresh, ...prev];
+    });
+  };
+
+  const handleRunDiscover = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsRunning(true);
+    setRunError('');
+    setRunStatus(`Discovering up to ${limit} "${niche}" businesses in ${location} & running Signal Pre-Audit...`);
+
+    try {
+      const resp = await fetch('/api/lead-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'discover',
+          password,
+          niche,
+          location,
+          country,
+          limit
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setRunError(data.message || 'Failed to discover leads.');
+        return;
+      }
+      mergeLeads(data.leads || []);
+      setRunStatus(`Added ${(data.leads || []).length} audited leads to your pipeline.`);
+    } catch {
+      setRunError('Request failed. Check your connection and try again.');
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const handleCsvFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCsvFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const rows = parseSimpleCSV(text);
+      const parsed: InputLead[] = rows
+        .map((r) => ({
+          companyName: r['company name'] || r['company'] || r['name'] || '',
+          website: r['official website'] || r['website'] || r['url'] || '',
+          niche: r['niche'] || manualNiche,
+          email: r['public business email'] || r['email'] || '',
+          phone: r['public phone / whatsapp'] || r['phone'] || r['whatsapp'] || '',
+          services: r['core services'] || r['services'] || ''
+        }))
+        .filter((r) => r.companyName || r.website);
+      setUploadedRows(parsed);
+      setRunError('');
+      setRunStatus(`Loaded ${parsed.length} rows from ${file.name}. Click "Run Signal Pre-Audit" to scan.`);
+    };
+    reader.readAsText(file);
+  };
+
+  const handleRunAudit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRunError('');
+
+    let rowsToAudit: InputLead[] = [];
+    if (uploadedRows.length > 0) {
+      rowsToAudit = uploadedRows;
+    } else {
+      rowsToAudit = manualText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const parts = line.split(',').map((p) => p.trim());
+          if (parts.length >= 2) {
+            return { companyName: parts[0], website: parts[1], niche: manualNiche };
+          }
+          return { companyName: parts[0].replace(/^https?:\/\/(www\.)?/i, '').split('/')[0], website: parts[0], niche: manualNiche };
+        });
+    }
+
+    if (rowsToAudit.length === 0) {
+      setRunError('Please upload a CSV or paste at least one website URL.');
+      return;
+    }
+
+    setIsRunning(true);
+    const batchSize = 15;
+    let processed = 0;
+
+    try {
+      for (let i = 0; i < rowsToAudit.length; i += batchSize) {
+        const batch = rowsToAudit.slice(i, i + batchSize);
+        setRunStatus(
+          `Auditing batch ${Math.floor(i / batchSize) + 1} of ${Math.ceil(rowsToAudit.length / batchSize)} (${processed}/${rowsToAudit.length} done)...`
+        );
+        const resp = await fetch('/api/lead-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'audit',
+            password,
+            country,
+            leads: batch
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+          setRunError(data.message || 'Audit batch failed.');
+          break;
+        }
+        mergeLeads(data.leads || []);
+        processed += batch.length;
+      }
+      setRunStatus(`Completed Signal Pre-Audit on ${processed} leads!`);
+      setUploadedRows([]);
+      setCsvFileName('');
+    } catch {
+      setRunError('Network error during audit. Please try again.');
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const filteredLeads = useMemo(() => {
+    return leads.filter((l) => {
+      if (priorityFilter !== 'ALL' && l.priority !== priorityFilter) return false;
+      if (searchTerm.trim()) {
+        const q = searchTerm.toLowerCase();
+        return (
+          l.companyName.toLowerCase().includes(q) ||
+          l.niche.toLowerCase().includes(q) ||
+          l.website.toLowerCase().includes(q) ||
+          l.email.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [leads, priorityFilter, searchTerm]);
+
+  const stats = useMemo(() => {
+    return {
+      total: leads.length,
+      hotAudit: leads.filter((l) => l.priority === 'HOT (AUDIT)').length,
+      hotCatalyst: leads.filter((l) => l.priority === 'HOT (CATALYST)').length,
+      emails: leads.filter((l) => l.email && !l.email.toLowerCase().startsWith('via ')).length
+    };
+  }, [leads]);
+
+  const handleDownloadCSV = () => {
+    const headers = [
+      'Niche',
+      'Company Name',
+      'Lead Priority',
+      'Meta Pixel',
+      'Google Tag',
+      'WhatsApp Widget',
+      'Site Status',
+      'Recommended D3 Offer',
+      'Official Website',
+      'Public Business Email',
+      'Public Phone / WhatsApp',
+      'Google Rating',
+      'Meta Ad Library Link',
+      'Auto Signal Pitch Note',
+      'Address'
+    ];
+    const lines = [headers.map(escapeCSV).join(',')];
+    for (const l of filteredLeads) {
+      lines.push(
+        [
+          l.niche,
+          l.companyName,
+          l.priority,
+          l.metaPixel,
+          l.googleTag,
+          l.whatsappWidget,
+          l.siteStatus,
+          l.recommendedOffer,
+          l.website,
+          l.email,
+          l.phone,
+          l.rating,
+          l.metaAdLibraryUrl,
+          l.pitchNote,
+          l.address
+        ]
+          .map(escapeCSV)
+          .join(',')
+      );
+    }
+    const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `D3_Lead_Agent_Export_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen bg-brand-navy text-brand-offwhite flex items-center justify-center px-6 py-12 relative overflow-hidden">
+        <Helmet>
+          <title>D3 Internal | Lead Finder Agent</title>
+          <meta name="robots" content="noindex, nofollow" />
+        </Helmet>
+
+        {/* Subtle grid background */}
+        <div
+          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          style={{
+            backgroundImage:
+              'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)',
+            backgroundSize: '40px 40px'
+          }}
+        />
+
+        <div className="w-full max-w-md bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 sm:p-10 shadow-2xl relative z-10">
+          <div className="flex flex-col items-center text-center mb-8">
+            <Logo light className="mb-6" />
+            <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-brand-yellow uppercase px-3 py-1 rounded-full bg-brand-yellow/10 border border-brand-yellow/25 mb-3">
+              INTERNAL TOOL · PRIVATE ACCESS
+            </span>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-brand-purewhite">
+              D3 Lead Finder Agent
+            </h1>
+            <p className="text-xs text-brand-offwhite/65 mt-2">
+              Enter your internal Daredevil Digital passcode to discover &amp; pre-audit prospect websites.
+            </p>
+          </div>
+
+          <form onSubmit={handleLoginSubmit} className="space-y-5">
+            <div>
+              <label className="block font-mono text-[10px] font-bold tracking-widest uppercase text-brand-yellow mb-2">
+                Access Passcode
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-white/40 absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter internal passcode"
+                  className="w-full rounded-xl bg-white/5 border border-white/15 pl-11 pr-11 py-3.5 text-sm text-brand-purewhite placeholder:text-white/30 focus:border-brand-yellow focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-brand-yellow cursor-pointer"
+                  aria-label={showPass ? 'Hide passcode' : 'Show passcode'}
+                >
+                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {authError && (
+              <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-brand-burgundy/40 border border-red-400/30 text-xs text-red-100 leading-relaxed">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-brand-yellow" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isAuthenticating}
+              className="w-full rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all py-3.5 font-bold text-xs uppercase tracking-widest shadow-md cursor-pointer disabled:opacity-60"
+            >
+              {isAuthenticating ? 'VERIFYING...' : 'UNLOCK LEAD AGENT →'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-brand-offwhite text-brand-charcoal flex flex-col">
+      <Helmet>
+        <title>D3 Internal | Lead Finder Agent</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+
+      {/* Top Internal Header */}
+      <header className="bg-brand-navy text-brand-offwhite border-b border-white/10 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Logo light />
+            <div className="hidden sm:block border-l border-white/15 pl-4">
+              <span className="block font-mono text-[10px] font-bold tracking-[0.2em] text-brand-yellow uppercase">
+                INTERNAL WORKSPACE
+              </span>
+              <h1 className="font-display text-lg font-bold text-brand-purewhite leading-tight">
+                D3 Lead Finder &amp; Signal Pre-Audit Agent
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border ${
+                googlePlacesConfigured
+                  ? 'bg-[#22C55E]/15 text-[#4ADE80] border-[#22C55E]/30'
+                  : 'bg-brand-yellow/15 text-brand-yellow border-brand-yellow/30'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  googlePlacesConfigured ? 'bg-[#4ADE80]' : 'bg-brand-yellow'
+                }`}
+              />
+              {googlePlacesConfigured ? 'Google Places Connected' : 'URL / CSV Mode Ready'}
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-brand-offwhite hover:border-brand-yellow hover:text-brand-yellow transition-all cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Lock
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Control Panel */}
+        <section className="bg-brand-purewhite rounded-3xl p-6 sm:p-8 shadow-sm border border-brand-charcoal/10">
+          {/* Tabs */}
+          <div className="flex flex-wrap gap-2 border-b border-brand-charcoal/10 pb-5 mb-6">
+            <button
+              type="button"
+              onClick={() => setActiveTab('discover')}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                activeTab === 'discover'
+                  ? 'bg-brand-navy text-brand-purewhite shadow-sm'
+                  : 'bg-brand-offwhite text-brand-charcoal/70 hover:text-brand-navy'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" /> 1. Discover by Niche &amp; Country
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('audit')}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                activeTab === 'audit'
+                  ? 'bg-brand-navy text-brand-purewhite shadow-sm'
+                  : 'bg-brand-offwhite text-brand-charcoal/70 hover:text-brand-navy'
+              }`}
+            >
+              <Upload className="w-3.5 h-3.5" /> 2. Audit Websites / Upload CSV
+            </button>
+          </div>
+
+          {activeTab === 'discover' ? (
+            <form onSubmit={handleRunDiscover} className="space-y-5">
+              {!googlePlacesConfigured && (
+                <div className="p-4 rounded-2xl bg-brand-yellow/15 border border-brand-yellow/40 text-xs text-brand-navy flex items-start gap-3">
+                  <AlertCircle className="w-4 h-4 text-brand-burgundy shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="block mb-0.5">Google Places API Key Not Added Yet</strong>
+                    Add <code className="font-mono bg-white/80 px-1.5 py-0.5 rounded">GOOGLE_PLACES_API_KEY</code> in{' '}
+                    <strong>Vercel → Settings → Environment Variables</strong> (and redeploy) to unlock automatic Google discovery. Until then, you can use the{' '}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('audit')}
+                      className="underline font-bold text-brand-burgundy cursor-pointer"
+                    >
+                      Audit Websites / Upload CSV
+                    </button>{' '}
+                    tab right away!
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Preset Pills */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-charcoal/50 mr-1">
+                  Quick Presets:
+                </span>
+                {QUICK_PRESETS.map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      setNiche(p.niche);
+                      setLocation(p.location);
+                      setCountry(p.country);
+                    }}
+                    className="px-3 py-1 rounded-full text-xs font-medium bg-brand-offwhite hover:bg-brand-yellow/30 text-brand-navy border border-brand-charcoal/10 transition-colors cursor-pointer"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+                <div className="lg:col-span-4">
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    Target Niche / Keyword
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={niche}
+                    onChange={(e) => setNiche(e.target.value)}
+                    placeholder="e.g. Aircon servicing, Plumbing"
+                    className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-4 py-3 text-sm focus:border-brand-navy focus:outline-none"
+                  />
+                </div>
+                <div className="lg:col-span-3">
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    City / Location
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="e.g. Singapore, Sydney"
+                    className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-4 py-3 text-sm focus:border-brand-navy focus:outline-none"
+                  />
+                </div>
+                <div className="lg:col-span-2">
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    Country (Ad Lib)
+                  </label>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-3 py-3 text-sm focus:border-brand-navy focus:outline-none"
+                  >
+                    <option value="SG">Singapore (SG)</option>
+                    <option value="AU">Australia (AU)</option>
+                    <option value="US">USA (US)</option>
+                    <option value="IN">India (IN)</option>
+                    <option value="MY">Malaysia (MY)</option>
+                    <option value="GB">UK (GB)</option>
+                  </select>
+                </div>
+                <div className="lg:col-span-1">
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    Limit
+                  </label>
+                  <select
+                    value={limit}
+                    onChange={(e) => setLimit(Number(e.target.value))}
+                    className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-3 py-3 text-sm focus:border-brand-navy focus:outline-none"
+                  >
+                    <option value={5}>5</option>
+                    <option value={10}>10</option>
+                    <option value={15}>15</option>
+                    <option value={20}>20</option>
+                  </select>
+                </div>
+                <div className="lg:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={isRunning}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-navy hover:text-brand-purewhite transition-all px-5 py-3 text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-60"
+                  >
+                    {isRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    {isRunning ? 'Running...' : 'Find Leads'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleRunAudit} className="space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    Niche Tag
+                  </label>
+                  <input
+                    type="text"
+                    value={manualNiche}
+                    onChange={(e) => setManualNiche(e.target.value)}
+                    placeholder="e.g. Aircon, Plumbing"
+                    className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-4 py-2.5 text-sm focus:border-brand-navy focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    Country (For Meta Ad Library Link)
+                  </label>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-3 py-2.5 text-sm focus:border-brand-navy focus:outline-none"
+                  >
+                    <option value="SG">Singapore (SG)</option>
+                    <option value="AU">Australia (AU)</option>
+                    <option value="US">USA (US)</option>
+                    <option value="IN">India (IN)</option>
+                    <option value="MY">Malaysia (MY)</option>
+                    <option value="GB">UK (GB)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                    Or Upload Any Leads CSV
+                  </label>
+                  <label className="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-dashed border-brand-navy/25 bg-brand-offwhite/50 hover:border-brand-navy px-4 py-2 text-xs font-bold text-brand-navy cursor-pointer transition-colors">
+                    <Upload className="w-4 h-4" />
+                    <span className="truncate">{csvFileName || 'Choose CSV file...'}</span>
+                    <input type="file" accept=".csv" onChange={handleCsvFileChange} className="sr-only" />
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase tracking-wider mb-1.5">
+                  Paste Business Websites (one per line: <span className="font-mono font-normal">Company Name, https://website.com</span>)
+                </label>
+                <textarea
+                  rows={4}
+                  value={manualText}
+                  onChange={(e) => {
+                    setManualText(e.target.value);
+                    setUploadedRows([]);
+                    setCsvFileName('');
+                  }}
+                  className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-4 py-3 font-mono text-xs focus:border-brand-navy focus:outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <p className="text-xs text-brand-charcoal/60">
+                  Checks each site live for Meta Pixel ID, GTM/GA4, WhatsApp widget, public emails, and generates a 1-click Meta Ad Library link.
+                </p>
+                <button
+                  type="submit"
+                  disabled={isRunning}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-navy hover:text-brand-purewhite transition-all px-7 py-3 text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-60"
+                >
+                  {isRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {isRunning ? 'Scanning Websites...' : 'Run D3 Signal Pre-Audit'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {runStatus && !runError && (
+            <div className="mt-5 flex items-center gap-2.5 text-xs font-medium text-brand-navy bg-brand-navy/5 border border-brand-navy/10 rounded-xl px-4 py-3">
+              <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
+              <span>{runStatus}</span>
+            </div>
+          )}
+
+          {runError && (
+            <div className="mt-5 flex items-center gap-2.5 text-xs font-medium text-brand-burgundy bg-brand-burgundy/10 border border-brand-burgundy/25 rounded-xl px-4 py-3">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{runError}</span>
+            </div>
+          )}
+        </section>
+
+        {/* KPI Bar */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-brand-navy text-brand-purewhite rounded-2xl p-5 shadow-sm">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-brand-yellow block mb-1">
+              Total Leads Saved
+            </span>
+            <span className="font-display text-3xl font-bold">{stats.total}</span>
+          </div>
+          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-brand-burgundy block mb-1">
+              HOT Audit (Live Pixel)
+            </span>
+            <span className="font-display text-3xl font-bold text-brand-navy">{stats.hotAudit}</span>
+          </div>
+          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-brand-charcoal/55 block mb-1">
+              HOT Catalyst (No Pixel)
+            </span>
+            <span className="font-display text-3xl font-bold text-brand-navy">{stats.hotCatalyst}</span>
+          </div>
+          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#16A34A] block mb-1">
+              Public Emails Ready
+            </span>
+            <span className="font-display text-3xl font-bold text-brand-navy">{stats.emails}</span>
+          </div>
+        </section>
+
+        {/* Results Table */}
+        <section className="bg-brand-purewhite rounded-3xl shadow-sm border border-brand-charcoal/10 overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-brand-charcoal/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {['ALL', 'HOT (AUDIT)', 'HOT (CATALYST)', 'WARM (CATALYST)', 'REVIEW'].map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setPriorityFilter(filter)}
+                  className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    priorityFilter === filter
+                      ? 'bg-brand-navy text-brand-yellow'
+                      : 'bg-brand-offwhite text-brand-charcoal/70 hover:text-brand-navy'
+                  }`}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 sm:flex-none">
+                <Search className="w-3.5 h-3.5 text-brand-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Filter company, niche..."
+                  className="w-full sm:w-52 rounded-full border border-brand-charcoal/15 bg-brand-offwhite/60 pl-9 pr-4 py-1.5 text-xs focus:border-brand-navy focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDownloadCSV}
+                disabled={filteredLeads.length === 0}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-4 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40"
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV ({filteredLeads.length})
+              </button>
+
+              {leads.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Clear all saved leads from this workspace?')) {
+                      setLeads([]);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-brand-charcoal/15 text-brand-charcoal/60 hover:text-brand-burgundy hover:border-brand-burgundy px-3 py-2 text-xs font-semibold cursor-pointer"
+                  title="Clear saved leads"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {filteredLeads.length === 0 ? (
+            <div className="p-12 text-center">
+              <Globe className="w-10 h-10 text-brand-navy/25 mx-auto mb-3" />
+              <p className="font-display font-bold text-lg text-brand-navy">No leads scanned yet</p>
+              <p className="text-xs text-brand-charcoal/60 mt-1 max-w-md mx-auto">
+                Run a niche search or paste/upload business websites above to populate your D3 outreach pipeline.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-brand-offwhite border-b border-brand-charcoal/10 font-mono text-[10px] font-bold uppercase tracking-wider text-brand-navy">
+                    <th className="py-3.5 px-4">Company &amp; Niche</th>
+                    <th className="py-3.5 px-4">Priority</th>
+                    <th className="py-3.5 px-4">Meta Pixel / Tags</th>
+                    <th className="py-3.5 px-4">Contact</th>
+                    <th className="py-3.5 px-4">Recommended Pitch</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-brand-charcoal/10 text-xs">
+                  {filteredLeads.map((lead) => (
+                    <tr key={lead.id} className="hover:bg-brand-offwhite/50 transition-colors">
+                      <td className="py-3.5 px-4 align-top">
+                        <div className="font-bold text-brand-navy text-sm">{lead.companyName}</div>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                          <span className="font-mono text-[10px] uppercase bg-brand-navy/5 text-brand-navy px-2 py-0.5 rounded">
+                            {lead.niche}
+                          </span>
+                          {lead.rating && (
+                            <span className="text-[11px] text-brand-charcoal/60">★ {lead.rating}</span>
+                          )}
+                        </div>
+                        {lead.website && (
+                          <a
+                            href={lead.website}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-[11px] text-brand-burgundy hover:underline mt-1 break-all"
+                          >
+                            {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                        <span
+                          className={`inline-block font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
+                            lead.priority === 'HOT (AUDIT)'
+                              ? 'bg-brand-yellow text-brand-navy'
+                              : lead.priority === 'HOT (CATALYST)'
+                                ? 'bg-brand-burgundy/10 text-brand-burgundy border border-brand-burgundy/25'
+                                : lead.priority === 'WARM (CATALYST)'
+                                  ? 'bg-brand-navy/10 text-brand-navy'
+                                  : 'bg-brand-charcoal/10 text-brand-charcoal/70'
+                          }`}
+                        >
+                          {lead.priority}
+                        </span>
+                        <div className="text-[10px] text-brand-charcoal/50 mt-1">{lead.siteStatus}</div>
+                      </td>
+
+                      <td className="py-3.5 px-4 align-top font-mono text-[11px] space-y-1">
+                        <div>
+                          <span className="text-brand-charcoal/50">Pixel: </span>
+                          <span
+                            className={
+                              lead.metaPixel.startsWith('YES')
+                                ? 'font-bold text-[#16A34A]'
+                                : lead.metaPixel === 'NO'
+                                  ? 'font-bold text-brand-burgundy'
+                                  : 'text-brand-charcoal/60'
+                            }
+                          >
+                            {lead.metaPixel}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-brand-charcoal/50">Google: </span>
+                          <span className="text-brand-navy">{lead.googleTag}</span>
+                        </div>
+                        <div>
+                          <span className="text-brand-charcoal/50">WA: </span>
+                          <span className="text-brand-navy">{lead.whatsappWidget}</span>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 align-top space-y-1">
+                        <div className="font-mono text-[11px] text-brand-navy break-all">{lead.email}</div>
+                        {lead.phone && <div className="text-[11px] text-brand-charcoal/70">{lead.phone}</div>}
+                      </td>
+
+                      <td className="py-3.5 px-4 align-top max-w-xs">
+                        <div className="font-bold text-brand-navy text-[11px] mb-0.5">
+                          {lead.recommendedOffer}
+                        </div>
+                        <p className="text-[11px] text-brand-charcoal/70 leading-relaxed">{lead.pitchNote}</p>
+                      </td>
+
+                      <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                        <a
+                          href={lead.metaAdLibraryUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                        >
+                          Meta Ads <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}

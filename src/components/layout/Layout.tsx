@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import ScrollToTop from '../ui/ScrollToTop';
@@ -10,6 +11,17 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
+  const location = useLocation();
+  const isInternalRoute = location.pathname.startsWith('/internal/');
+
+  if (isInternalRoute) {
+    return (
+      <div className="flex min-h-screen flex-col bg-brand-offwhite font-body text-brand-charcoal">
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-brand-offwhite font-body text-brand-charcoal">
       <ScrollToHash />

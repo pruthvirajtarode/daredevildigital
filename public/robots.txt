@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /internal/
+Disallow: /api/
 
 Sitemap: https://www.daredevildigital.com/sitemap.xml
