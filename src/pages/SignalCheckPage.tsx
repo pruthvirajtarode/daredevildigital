@@ -37,7 +37,7 @@ export default function SignalCheckPage() {
             ARE YOUR ADS TRAINING ON REAL BUYERS OR DEAD LEADS?
           </h1>
           <p className="text-base sm:text-lg text-brand-offwhite/80 max-w-2xl mx-auto leading-relaxed mb-8">
-            Answer 5 quick questions about your tracking, CRM feedback, and creative flow. Get an instant score out of 100 and pinpoint where your ad budget is leaking.
+            Answer 6 quick questions about your ad spend, response speed, creative velocity, and Meta conversion feedback. Get an instant score out of 100 and see where your budget is leaking.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs font-medium text-brand-offwhite/75">

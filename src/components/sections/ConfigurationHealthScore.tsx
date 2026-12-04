@@ -9,10 +9,12 @@ interface ConfigurationHealthScoreProps {
   defaultOpenQuiz?: boolean;
 }
 
+type Severity = 'filter' | 'strong' | 'ok' | 'weak' | 'critical';
+
 type QuizOption = {
   label: string;
-  sublabel: string;
   points: number;
+  severity: Severity;
   leak?: string;
   track?: 'audit' | 'blueprint';
 };
@@ -21,132 +23,176 @@ type QuizQuestion = {
   id: string;
   eyebrow: string;
   question: string;
+  scored: boolean;
   options: QuizOption[];
 };
 
 const quizQuestions: QuizQuestion[] = [
   {
     id: 'spend',
-    eyebrow: '01 / AD SPEND',
-    question: 'What is your current monthly spend on Meta Ads?',
+    eyebrow: '01 / MONTHLY SPEND',
+    question: 'How much do you spend on Meta ads each month?',
+    scored: false,
     options: [
+      { label: 'Not running ads yet', points: 0, severity: 'filter', track: 'blueprint' },
+      { label: 'Under S$2,000', points: 0, severity: 'filter', track: 'blueprint' },
+      { label: 'S$2,000 to S$5,000', points: 0, severity: 'filter', track: 'audit' },
+      { label: 'S$5,000 to S$15,000', points: 0, severity: 'filter', track: 'audit' },
+      { label: 'Over S$15,000', points: 0, severity: 'filter', track: 'audit' }
+    ]
+  },
+  {
+    id: 'responseSpeed',
+    eyebrow: '02 / SPEED TO LEAD',
+    question: 'When a new lead comes in, how fast does someone reply?',
+    scored: true,
+    options: [
+      { label: 'Within 5 minutes', points: 20, severity: 'strong' },
       {
-        label: 'Under S$2,000 / Not running yet',
-        sublabel: 'Early stage or planning a fresh campaign build',
+        label: 'Within an hour',
         points: 10,
-        track: 'blueprint'
+        severity: 'weak',
+        leak: 'Replying within an hour still gives warm prospects time to lose interest or book with a faster competitor.'
       },
       {
-        label: 'S$2,000 to S$5,000 / month',
-        sublabel: 'Active spend with live pixel and lead data',
-        points: 15,
-        track: 'audit'
+        label: 'A few hours or longer',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Waiting a few hours or longer to reply kills close rates, even when your ads bring in qualified people.'
       },
       {
-        label: 'S$5,000+ / month',
-        sublabel: 'Scaling budgets where small signal leaks cost thousands',
-        points: 20,
-        track: 'audit'
+        label: 'Not sure',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Not tracking lead response speed usually means warm enquiries are going cold before anyone follows up.'
       }
     ]
   },
   {
-    id: 'capi',
-    eyebrow: '02 / SIGNAL INTEGRITY',
-    question: 'How are conversion events currently tracked on your site or funnel?',
+    id: 'cplTrend',
+    eyebrow: '03 / COST PER LEAD TREND',
+    question: 'Over the last 3 months, your cost per lead has been:',
+    scored: true,
     options: [
       {
-        label: 'Browser Pixel only (or not sure)',
-        sublabel: 'Relying on standard browser cookies without server backup',
-        points: 4,
-        leak: 'Browser-only tracking typically drops 25 to 40% of conversion signals due to iOS privacy limits and ad blockers.'
-      },
-      {
-        label: 'Basic CAPI plugin, never audited',
-        sublabel: 'Default partner integration without manual EMQ / dedup checks',
-        points: 12,
-        leak: 'Unaudited CAPI plugins frequently suffer from low Event Match Quality and duplicate firing that confuse Meta.'
-      },
-      {
-        label: 'Custom Server-Side CAPI with Deduplication',
-        sublabel: 'Verified Event Match Quality with hashed first-party buyer data',
-        points: 20
-      }
-    ]
-  },
-  {
-    id: 'crm',
-    eyebrow: '03 / CLOSED-LOOP FEEDBACK',
-    question: 'Does Meta receive feedback when a lead actually qualifies or buys?',
-    options: [
-      {
-        label: 'No, Meta only optimizes for form fills or messages',
-        sublabel: 'Every submission is weighted equally regardless of buyer intent',
-        points: 3,
-        leak: 'Your campaigns are optimizing for cheap form clickers instead of real buyers, padding your CRM with dead leads.'
-      },
-      {
-        label: 'We track sales in a CRM, but do not sync back to Meta',
-        sublabel: 'Offline conversion outcomes stay disconnected from Ads Manager',
+        label: 'Going up',
         points: 10,
-        leak: 'Your CRM holds valuable buyer data that Meta never sees, blocking the algorithm from finding lookalike buyers.'
+        severity: 'weak',
+        leak: 'A rising cost per lead over 3 months points to audience saturation, creative fatigue, or weak conversion signals.'
       },
+      { label: 'About the same', points: 15, severity: 'ok' },
+      { label: 'Going down', points: 20, severity: 'strong' },
       {
-        label: 'Yes, qualified leads and closed sales feed back automatically',
-        sublabel: 'Active offline conversion loop training delivery on real revenue',
-        points: 20
+        label: 'Not sure',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Not tracking your 3-month CPL trend allows silent cost creep to eat into your margins.'
       }
     ]
   },
   {
-    id: 'qualification',
-    eyebrow: '04 / LEAD HANDLING',
-    question: 'How do you filter and respond to incoming ad leads?',
+    id: 'creativeFreshness',
+    eyebrow: '04 / CREATIVE VELOCITY',
+    question: 'When did you last launch a new ad? Not an edit, a new one.',
+    scored: true,
     options: [
+      { label: 'In the last 30 days', points: 20, severity: 'strong' },
       {
-        label: 'Basic Instant Form (name/phone) + manual follow-up',
-        sublabel: 'Low friction capture with replies when staff have time',
-        points: 6,
-        leak: 'Zero-friction instant forms paired with slow manual replies attract tire-kickers and cut close rates sharply.'
+        label: '1 to 3 months ago',
+        points: 10,
+        severity: 'weak',
+        leak: 'Going 1 to 3 months without launching a genuinely new ad lets frequency climb and engagement drop.'
       },
       {
-        label: 'Landing page or qualifying questions + manual follow-up',
-        sublabel: 'Some filtering in place, manual WhatsApp/phone outreach',
-        points: 13,
-        leak: 'Qualifying filters help, but adding automated speed-to-lead routing prevents warm prospects from going cold.'
+        label: 'Over 3 months ago',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Running the same ads for over 3 months creates heavy fatigue and drives up cost per lead.'
       },
       {
-        label: 'Qualified funnel + instant WhatsApp / CRM automation',
-        sublabel: 'High-intent filtering with immediate response workflows',
-        points: 20
+        label: 'Not sure',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Without a steady schedule for launching new ads, Meta keeps pushing tired creatives to the same people.'
       }
     ]
   },
   {
-    id: 'creative',
-    eyebrow: '05 / CREATIVE & SATURATION',
-    question: 'How often do you test fresh ad hooks and monitor audience fatigue?',
+    id: 'customerCost',
+    eyebrow: '05 / ACQUISITION ECONOMICS',
+    question: 'Do you know what one paying customer from Meta costs you?',
+    scored: true,
     options: [
       {
-        label: 'Same 1 to 3 ads running until costs spike',
-        sublabel: 'Creative swaps only happen after performance drops',
-        points: 5,
-        leak: 'Unmonitored frequency and ad fatigue silently inflate Cost Per Qualified Lead long before most accounts react.'
+        label: 'No idea',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Without knowing your cost per paying customer, you cannot tell which ads make money and which waste budget.'
       },
       {
-        label: 'New ads occasionally each month',
-        sublabel: 'Ad-hoc creative refreshes without systematic hook testing',
-        points: 12,
-        leak: 'Ad-hoc edits often trigger unnecessary learning-phase resets without isolating winning buyer hooks.'
+        label: 'I know my cost per lead, not per customer',
+        points: 10,
+        severity: 'weak',
+        leak: 'Tracking only cost per lead rewards cheap form fills instead of ads that bring in paying buyers.'
+      },
+      { label: 'Yes, I know my cost per customer', points: 20, severity: 'strong' }
+    ]
+  },
+  {
+    id: 'metaFeedback',
+    eyebrow: '06 / CLOSED-LOOP SIGNAL',
+    question: 'When a Meta lead becomes a paying customer, does Meta find out?',
+    scored: true,
+    options: [
+      {
+        label: 'No, Meta only knows a form was filled or a chat started',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Meta only sees forms or chats, so the algorithm keeps optimizing for browsers instead of paying buyers.'
       },
       {
-        label: 'Structured creative testing tracked against buyer CPA',
-        sublabel: 'Ongoing hook & angle iteration backed by conversion metrics',
-        points: 20
+        label: 'We track it in a sheet or CRM, but Meta never sees it',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: Your sheet or CRM has buyer data that Meta never receives, padding your pipeline with dead leads.'
+      },
+      { label: "Yes, it's sent back to Meta automatically", points: 20, severity: 'strong' },
+      {
+        label: 'Not sure',
+        points: 0,
+        severity: 'critical',
+        leak: 'Critical leak: If you are not sure whether sales sync back to Meta, your account is almost certainly optimizing on clicks alone.'
       }
     ]
   }
 ];
+
+function calculateSignalScore(answerMap: Record<string, QuizOption>) {
+  const scoredAnswers = quizQuestions
+    .filter((q) => q.scored)
+    .map((q) => answerMap[q.id])
+    .filter((opt): opt is QuizOption => Boolean(opt));
+
+  const rawPoints = scoredAnswers.reduce((sum, opt) => sum + opt.points, 0);
+  const criticalCount = scoredAnswers.filter((opt) => opt.severity === 'critical').length;
+  const weakCount = scoredAnswers.filter((opt) => opt.severity === 'weak').length;
+
+  let cap = 100;
+  if (criticalCount >= 3) cap = 29;
+  else if (criticalCount === 2) cap = 39;
+  else if (criticalCount === 1) cap = 59;
+
+  const finalScore = Math.min(rawPoints, cap);
+
+  return {
+    rawPoints,
+    finalScore,
+    criticalCount,
+    weakCount,
+    wasCapped: rawPoints > cap,
+    cap
+  };
+}
 
 export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: ConfigurationHealthScoreProps) {
   const [score, setScore] = useState(0);
@@ -154,7 +200,7 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
   const [currentStep, setCurrentStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, QuizOption>>({});
 
-  // Optional report email capture state
+  // Optional report capture state
   const [leadName, setLeadName] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
@@ -165,12 +211,18 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
   const isInView = useInView(ref, { once: true, amount: 0.25 });
   const controls = useAnimation();
 
-  const computedScore = Object.values(answers).reduce((sum, opt) => sum + opt.points, 0);
+  const scoreSummary = calculateSignalScore(answers);
+  const computedScore = scoreSummary.finalScore;
   const recommendedTrack = answers.spend?.track === 'blueprint' ? 'blueprint' : 'audit';
-  const detectedLeaks = Object.values(answers)
-    .map((opt) => opt.leak)
-    .filter((leak): leak is string => Boolean(leak))
-    .slice(0, 3);
+  const isPerfectScore = computedScore === 100 && scoreSummary.criticalCount === 0 && scoreSummary.weakCount === 0;
+
+  // Show critical leaks first, then weak leaks (up to 4)
+  const detectedLeaks = quizQuestions
+    .filter((q) => q.scored)
+    .map((q) => answers[q.id])
+    .filter((opt): opt is QuizOption => Boolean(opt?.leak))
+    .sort((a, b) => (a.severity === 'critical' ? -1 : 1) - (b.severity === 'critical' ? -1 : 1))
+    .slice(0, 4);
 
   const displayScore = mode === 'result' ? computedScore : score;
 
@@ -217,11 +269,12 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
     if (currentStep < quizQuestions.length - 1) {
       setCurrentStep((prev) => prev + 1);
     } else {
-      const finalScore = Object.values(updated).reduce((sum, opt) => sum + opt.points, 0);
+      const result = calculateSignalScore(updated);
       const track = updated.spend?.track === 'blueprint' ? 'blueprint' : 'audit';
-      // Dedicated custom event for quiz completion (does NOT overlap with standard Lead events)
+      // Dedicated custom event for quiz completion (does not overlap with standard Lead events)
       trackCustomEvent('SignalHealthCheckCompleted', {
-        score: finalScore,
+        score: result.finalScore,
+        critical_leaks: result.criticalCount,
         recommended_track: track
       });
       setMode('result');
@@ -247,10 +300,12 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
     const metaEventId = generateEventId('quiz');
     const customEventId = generateEventId('quiz_custom');
     const summaryText = [
-      `Ad Signal Health Check Score: ${computedScore}/100`,
+      `Ad Signal Health Check Score: ${computedScore}/100 (Raw: ${scoreSummary.rawPoints}/100, Critical Leaks: ${scoreSummary.criticalCount})`,
       `Recommended Track: ${recommendedTrack === 'audit' ? 'Lead Engine Audit (S$799)' : 'Strategic Blueprint (S$699)'}`,
       ...quizQuestions.map((q) => `${q.eyebrow}: ${answers[q.id]?.label || 'N/A'}`),
-      detectedLeaks.length ? `Top Leaks: ${detectedLeaks.join(' | ')}` : 'Top Leaks: Strong baseline'
+      detectedLeaks.length
+        ? `Detected Leaks: ${detectedLeaks.map((l) => l.leak).join(' | ')}`
+        : 'No leaks found on surface check.'
     ].join('\n');
 
     const payload = {
@@ -261,7 +316,7 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
       services: [recommendedTrack === 'audit' ? 'Signal Audit' : 'Blueprint'],
       monthlyRevenue: '',
       paidAdsBudget: answers.spend?.label || '',
-      challenge: detectedLeaks[0] || 'Completed 2-Min Signal Health Check',
+      challenge: detectedLeaks[0]?.leak || '100/100 score: looking at where to grow next',
       phone: leadPhone.trim(),
       email: leadEmail.trim(),
       enquiry: summaryText,
@@ -295,9 +350,10 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
       const eventParams = {
         content_name: '2-Min Ad Signal Health Check',
         content_category: recommendedTrack === 'audit' ? 'Signal Audit' : 'Blueprint',
-        score: computedScore
+        score: computedScore,
+        critical_leaks: scoreSummary.criticalCount
       };
-      // Strictly fires custom SignalHealthCheckLead only — never overlaps with standard Lead events
+      // Strictly fires custom SignalHealthCheckLead only (never overlaps with standard Lead events)
       trackCustomEvent('SignalHealthCheckLead', eventParams, customEventId);
       setReportSent(true);
     } catch (error) {
@@ -308,12 +364,13 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
     }
   };
 
-  const scoreTier =
-    computedScore < 50
-      ? { label: 'CRITICAL SIGNAL LEAKS', color: 'text-brand-burgundy', stroke: 'stroke-brand-burgundy' }
+  const scoreTier = isPerfectScore
+    ? { label: 'NO LEAKS FOUND', color: 'text-[#4ADE80]', stroke: 'stroke-[#22C55E]' }
+    : scoreSummary.criticalCount >= 2 || computedScore < 40
+      ? { label: 'CRITICAL SIGNAL LEAKS', color: 'text-red-400', stroke: 'stroke-brand-burgundy' }
       : computedScore < 75
-        ? { label: 'MODERATE SIGNAL LEAKS', color: 'text-brand-yellow', stroke: 'stroke-brand-yellow' }
-        : { label: 'STRONG FOUNDATION', color: 'text-[#16A34A]', stroke: 'stroke-[#22C55E]' };
+        ? { label: 'SIGNAL LEAKS DETECTED', color: 'text-brand-yellow', stroke: 'stroke-brand-yellow' }
+        : { label: 'STRONG BASELINE', color: 'text-[#4ADE80]', stroke: 'stroke-[#22C55E]' };
 
   const activeQuestion = quizQuestions[currentStep];
 
@@ -442,13 +499,15 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                   <span className="font-mono text-xs font-bold text-brand-navy whitespace-nowrap">
                     0{currentStep + 1} / 0{quizQuestions.length}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setMode('overview')}
-                    className="text-xs font-semibold text-brand-charcoal/50 hover:text-brand-navy transition-colors cursor-pointer"
-                  >
-                    Exit
-                  </button>
+                  {!defaultOpenQuiz && (
+                    <button
+                      type="button"
+                      onClick={() => setMode('overview')}
+                      className="text-xs font-semibold text-brand-charcoal/50 hover:text-brand-navy transition-colors cursor-pointer"
+                    >
+                      Exit
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -480,14 +539,9 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                           : 'border-brand-charcoal/10 hover:border-brand-navy/40 hover:bg-brand-offwhite/60'
                       }`}
                     >
-                      <div>
-                        <span className="block font-display font-bold text-base text-brand-navy">
-                          {opt.label}
-                        </span>
-                        <span className="block text-xs text-brand-charcoal/65 mt-1">
-                          {opt.sublabel}
-                        </span>
-                      </div>
+                      <span className="block font-display font-bold text-base text-brand-navy">
+                        {opt.label}
+                      </span>
                       <ArrowRight className="w-5 h-5 text-brand-burgundy shrink-0" />
                     </button>
                   );
@@ -504,7 +558,7 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                     <ArrowLeft className="w-4 h-4" /> Previous Question
                   </button>
                 ) : (
-                  <span className="text-xs text-brand-charcoal/50">Instant score • No account access required</span>
+                  <span className="text-xs text-brand-charcoal/50">Instant score. No ad account access required.</span>
                 )}
               </div>
             </motion.div>
@@ -519,7 +573,7 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
               transition={{ duration: 0.4 }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
             >
-              {/* Left: Score & Detected Leaks */}
+              {/* Left: Score & Diagnostic Breakdown */}
               <div className="lg:col-span-7 bg-brand-navy text-brand-offwhite rounded-3xl p-8 sm:p-10 shadow-2xl border border-white/10">
                 <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-8 border-b border-white/10">
                   <div className="relative w-36 h-36 flex items-center justify-center shrink-0">
@@ -546,62 +600,139 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
 
                   <div className="text-center sm:text-left">
                     <span className={`inline-block font-mono text-[11px] font-bold tracking-widest uppercase mb-2 ${scoreTier.color}`}>
-                      {scoreTier.label}
+                      BASED ON YOUR ANSWERS · {scoreTier.label}
                     </span>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-brand-purewhite mb-2">
-                      Your Estimated Ad Signal Score
+                      {isPerfectScore
+                        ? '100/100. No leaks found.'
+                        : `${computedScore}/100. Your Ad Signal Score.`}
                     </h3>
-                    <p className="text-sm text-brand-offwhite/75 leading-relaxed">
-                      {recommendedTrack === 'audit'
-                        ? 'Your spend is high enough that signal leaks are directly taxing your Cost Per Qualified Lead. A 6-layer Lead Engine Audit will pinpoint every fix.'
-                        : 'Before scaling ad spend, mapping your tracking, audience, and offer via our Strategic Blueprint prevents burning budget on bad signals.'}
+                    <p className="text-sm text-brand-offwhite/80 leading-relaxed">
+                      {isPerfectScore
+                        ? 'You reply to leads within 5 minutes. Your costs are going down. You launch new ads every month. You know what a paying customer costs. And Meta hears about every sale.'
+                        : scoreSummary.criticalCount > 0
+                          ? `We flagged ${scoreSummary.criticalCount} critical ${scoreSummary.criticalCount === 1 ? 'leak' : 'leaks'} in your setup${scoreSummary.wasCapped ? ` (capping your score at ${scoreSummary.cap}/100)` : ''}. Fixing these foundation breaks directly improves buyer quality.`
+                          : recommendedTrack === 'audit'
+                            ? 'Your spend is high enough that even moderate leaks quietly raise your Cost Per Qualified Lead. A 6-layer Lead Engine Audit pinpoints every fix.'
+                            : 'Before scaling ad spend, mapping your tracking, audience, and offer via our Strategic Blueprint prevents burning budget on bad signals.'}
                     </p>
                   </div>
                 </div>
 
-                {/* Detected Leaks */}
-                <div className="mt-6 space-y-3">
-                  <span className="block font-mono text-[11px] font-bold tracking-widest uppercase text-brand-yellow">
-                    {detectedLeaks.length > 0 ? 'PRIORITY LEAKS DETECTED' : 'DIAGNOSTIC SUMMARY'}
-                  </span>
-                  {detectedLeaks.length > 0 ? (
-                    detectedLeaks.map((leak, idx) => (
-                      <div key={idx} className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-4">
-                        <AlertTriangle className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
-                        <p className="text-xs sm:text-sm text-brand-offwhite/85 leading-relaxed">{leak}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-4">
-                      <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
-                      <p className="text-xs sm:text-sm text-brand-offwhite/85 leading-relaxed">
-                        You already have strong fundamentals in place. A deeper Event Match Quality &amp; saturation audit can uncover incremental scaling margins.
+                {/* Perfect 100/100 View vs Leaks View */}
+                {isPerfectScore ? (
+                  <div className="mt-6 space-y-5">
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+                      <span className="block font-mono text-[11px] font-bold tracking-widest uppercase text-brand-yellow mb-2">
+                        WHAT THIS CHECK CAN&apos;T SEE
+                      </span>
+                      <p className="text-xs sm:text-sm text-brand-offwhite/80 mb-3 leading-relaxed">
+                        These 5 scored questions cover what you can see from the outside. Three things only show up inside your ad account:
+                      </p>
+                      <ul className="space-y-2 text-xs sm:text-sm text-brand-offwhite/90">
+                        <li className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
+                          <span>Whether Meta can actually match your leads to real people</span>
+                        </li>
+                        <li className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
+                          <span>Whether your budget is spread too thin for Meta to learn</span>
+                        </li>
+                        <li className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
+                          <span>How much of your target audience you&apos;ve already reached</span>
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+                      <p className="text-sm font-bold text-brand-purewhite mb-1">
+                        Your next limit is probably growth, not leaks.
+                      </p>
+                      <p className="text-xs sm:text-sm text-brand-offwhite/75 leading-relaxed">
+                        In a tight market, a well-run account usually hits a ceiling when it tries to spend more.
                       </p>
                     </div>
-                  )}
-                </div>
 
-                {/* Recommended Next Action */}
-                <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                  <Link
-                    to={recommendedTrack === 'audit' ? '/signal-audit#audit-form' : '/blueprint#blueprint-form'}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all px-6 py-3.5 font-bold text-xs sm:text-sm text-center uppercase tracking-wider shadow-md"
-                  >
-                    <span className="text-center">
-                      {recommendedTrack === 'audit'
-                        ? 'Book the Lead Engine Audit (S$799)'
-                        : 'Get the Strategic Blueprint (S$699)'}
-                    </span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleResetQuiz}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 text-brand-offwhite hover:border-brand-yellow hover:text-brand-yellow transition-all px-5 py-3.5 text-xs text-center font-bold uppercase tracking-wider cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Retake Check
-                  </button>
-                </div>
+                    <div className="pt-2 space-y-3">
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <Link
+                          to="/contact"
+                          className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all px-6 py-3.5 font-bold text-xs sm:text-sm text-center uppercase tracking-wider shadow-md"
+                        >
+                          <span className="text-center">Book a 15 Minute Call: Where to Grow Next</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={handleResetQuiz}
+                          className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 text-brand-offwhite hover:border-brand-yellow hover:text-brand-yellow transition-all px-5 py-3.5 text-xs text-center font-bold uppercase tracking-wider cursor-pointer"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Retake Check
+                        </button>
+                      </div>
+                      <p className="text-xs text-brand-offwhite/70 text-center sm:text-left">
+                        Or check your setup works the way you think:{' '}
+                        <Link
+                          to={recommendedTrack === 'audit' ? '/signal-audit#audit-form' : '/blueprint#blueprint-form'}
+                          className="text-brand-yellow font-semibold hover:underline"
+                        >
+                          {recommendedTrack === 'audit'
+                            ? 'Lead Engine Audit, S$799'
+                            : 'Strategic Blueprint, S$699'}
+                        </Link>
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-6 space-y-3">
+                      <span className="block font-mono text-[11px] font-bold tracking-widest uppercase text-brand-yellow">
+                        {detectedLeaks.length > 0 ? 'PRIORITY LEAKS DETECTED' : 'DIAGNOSTIC SUMMARY'}
+                      </span>
+                      {detectedLeaks.length > 0 ? (
+                        detectedLeaks.map((item, idx) => (
+                          <div key={idx} className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-4">
+                            <AlertTriangle
+                              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                item.severity === 'critical' ? 'text-red-400' : 'text-brand-yellow'
+                              }`}
+                            />
+                            <p className="text-xs sm:text-sm text-brand-offwhite/85 leading-relaxed">{item.leak}</p>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-4">
+                          <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />
+                          <p className="text-xs sm:text-sm text-brand-offwhite/85 leading-relaxed">
+                            Your surface metrics look solid. An inside-account Event Match Quality and saturation check can verify whether Meta is matching leads accurately.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                      <Link
+                        to={recommendedTrack === 'audit' ? '/signal-audit#audit-form' : '/blueprint#blueprint-form'}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-purewhite transition-all px-6 py-3.5 font-bold text-xs sm:text-sm text-center uppercase tracking-wider shadow-md"
+                      >
+                        <span className="text-center">
+                          {recommendedTrack === 'audit'
+                            ? 'Book the Lead Engine Audit (S$799)'
+                            : 'Get the Strategic Blueprint (S$699)'}
+                        </span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleResetQuiz}
+                        className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 text-brand-offwhite hover:border-brand-yellow hover:text-brand-yellow transition-all px-5 py-3.5 text-xs text-center font-bold uppercase tracking-wider cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Retake Check
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Right: Optional Save Score / Request Quick Signal Check */}
@@ -613,11 +744,11 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                       Score Saved &amp; Sent!
                     </h4>
                     <p className="text-sm text-brand-charcoal/75 mb-6 leading-relaxed">
-                      We’ve logged your diagnostic profile ({computedScore}/100) and our specialist will reach out with your recommended next steps.
+                      We&apos;ve logged your diagnostic profile ({computedScore}/100) and our specialist will reach out with your recommended next steps.
                     </p>
                     <Link
                       to="/contact"
-                      className="inline-flex items-center justify-center rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-6 py-3 text-xs font-bold uppercase tracking-wider"
+                      className="inline-flex items-center justify-center rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-6 py-3 text-xs text-center font-bold uppercase tracking-wider"
                     >
                       Book a 15-Min Signal Check Call →
                     </Link>
@@ -628,10 +759,12 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                       SAVE YOUR SCORE &amp; NEXT STEPS
                     </span>
                     <h4 className="font-display text-2xl font-bold text-brand-navy mb-2">
-                      Want a 15-Min Signal Check Call?
+                      {isPerfectScore
+                        ? 'Book a 15-Min Call: Where to Grow Next'
+                        : 'Want a 15-Min Signal Check Call?'}
                     </h4>
                     <p className="text-sm text-brand-charcoal/70 mb-6 leading-relaxed">
-                      Drop your details below and we’ll review your {computedScore}/100 score with you on a quick 15-minute screen-share with no prep work required.
+                      Drop your details below and we&apos;ll review your {computedScore}/100 score with you on a quick 15-minute screen-share with no prep work required.
                     </p>
                     <form onSubmit={handleSendReport} className="space-y-4">
                       <div>
@@ -669,10 +802,10 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                       <button
                         type="submit"
                         disabled={isSendingReport}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-6 py-3.5 text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-60"
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-6 py-3.5 text-xs text-center font-bold uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-60"
                       >
                         {isSendingReport ? 'SENDING...' : 'SEND MY SCORE & BOOK 15-MIN CALL'}
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4 shrink-0" />
                       </button>
                     </form>
                   </>
