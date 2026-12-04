@@ -26,6 +26,10 @@ export type EnrichedLead = {
   metaPixel: string;
   googleTag: string;
   whatsappWidget: string;
+  facebookUrl: string;
+  facebookHandle: string;
+  facebookPageId: string;
+  metaAdSearchMode: 'page_id' | 'fb_handle' | 'brand_exact';
   priority: 'HOT (AUDIT)' | 'HOT (CATALYST)' | 'WARM (CATALYST)' | 'REVIEW';
   recommendedOffer: string;
   pitchNote: string;
@@ -119,6 +123,164 @@ function extractEmails(html: string): string[] {
   return [...matches].filter((e) => !ignoredDomains.some((d) => e.endsWith(`@${d}`) || e.includes(d)));
 }
 
+const IGNORED_FB_SEGMENTS = new Set([
+  'tr',
+  'sharer',
+  'sharer.php',
+  'share',
+  'share.php',
+  'dialog',
+  'plugins',
+  'events',
+  'groups',
+  'hashtag',
+  'policies',
+  'privacy',
+  'terms',
+  'help',
+  'login',
+  'ads',
+  'business',
+  'watch',
+  'reel',
+  'reels',
+  'photo',
+  'photos',
+  'video',
+  'videos',
+  'story.php',
+  'permalink.php',
+  'wix',
+  'squarespace',
+  'wordpress',
+  'elementor',
+  'shopify',
+  'godaddy',
+  'webflow',
+  'meta',
+  'facebook',
+  'legal',
+  'about',
+  'settings',
+  'pg',
+  'pages',
+  'people',
+  'p',
+  'profile.php',
+  'home.php',
+  'media',
+  'messages',
+  'marketplace',
+  'gaming',
+  'developers'
+]);
+
+function extractFacebookPage(html: string): {
+  facebookUrl: string;
+  facebookHandle: string;
+  facebookPageId: string;
+} {
+  let facebookPageId = '';
+  let facebookUrl = '';
+  let facebookHandle = '';
+
+  // 1. Check explicit numeric Facebook Page ID metadata / deep links
+  const metaPageMatch =
+    html.match(/<meta[^>]+property=["']fb:pages["'][^>]+content=["'](\d{6,20})["']/i) ||
+    html.match(/<meta[^>]+content=["'](\d{6,20})["'][^>]+property=["']fb:pages["']/i) ||
+    html.match(/fb:\/\/page\/(\d{6,20})/i);
+  if (metaPageMatch?.[1]) {
+    facebookPageId = metaPageMatch[1];
+  }
+
+  // 2. Scan all Facebook / fb.com links in the HTML
+  const urlRegex = /https?:\/\/(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/([^\s"'<>\\)]+)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = urlRegex.exec(html)) !== null) {
+    const rawPath = match[1].replace(/&amp;/g, '&').replace(/[),.;]+$/, '');
+    const [pathOnly, queryString = ''] = rawPath.split('?');
+    const segments = pathOnly.split('/').filter(Boolean);
+    const first = (segments[0] || '').toLowerCase();
+
+    if (!first) continue;
+
+    // profile.php?id=1000...
+    if (first === 'profile.php') {
+      const idMatch = queryString.match(/(?:^|&)id=(\d{6,20})(?:&|$)/i);
+      if (idMatch?.[1]) {
+        facebookPageId = facebookPageId || idMatch[1];
+        if (!facebookUrl) {
+          facebookUrl = `https://www.facebook.com/profile.php?id=${idMatch[1]}`;
+        }
+      }
+      continue;
+    }
+
+    // /pages/Name/123456789 or /people/Name/1000...
+    if ((first === 'pages' || first === 'people') && segments.length >= 2) {
+      const numericSeg = segments.find((s) => /^\d{6,20}$/.test(s));
+      if (numericSeg) {
+        facebookPageId = facebookPageId || numericSeg;
+      }
+      if (!facebookUrl) {
+        facebookUrl = `https://www.facebook.com/${segments.slice(0, 3).join('/')}`;
+      }
+      continue;
+    }
+
+    // /p/Brand-Name-1000637834932/
+    if (first === 'p' && segments[1]) {
+      const trailingId = segments[1].match(/-(\d{6,20})$/);
+      if (trailingId?.[1]) {
+        facebookPageId = facebookPageId || trailingId[1];
+      }
+      if (!facebookUrl) {
+        facebookUrl = `https://www.facebook.com/p/${segments[1]}`;
+      }
+      continue;
+    }
+
+    // /pg/handle/...
+    if (first === 'pg' && segments[1]) {
+      const handle = segments[1];
+      if (!IGNORED_FB_SEGMENTS.has(handle.toLowerCase()) && /^[a-zA-Z0-9._-]{3,60}$/.test(handle)) {
+        if (!facebookUrl) {
+          facebookUrl = `https://www.facebook.com/${handle}`;
+          facebookHandle = handle;
+        }
+      }
+      continue;
+    }
+
+    if (IGNORED_FB_SEGMENTS.has(first)) continue;
+    if (!/^[a-zA-Z0-9._-]{3,60}$/.test(segments[0])) continue;
+
+    // Direct handle link: https://www.facebook.com/socoolsg
+    if (!facebookUrl) {
+      facebookHandle = segments[0];
+      facebookUrl = `https://www.facebook.com/${segments[0]}`;
+    }
+  }
+
+  if (facebookPageId && !facebookUrl) {
+    facebookUrl = `https://www.facebook.com/${facebookPageId}`;
+  }
+
+  return { facebookUrl, facebookHandle, facebookPageId };
+}
+
+function cleanBrandQuery(companyName: string): string {
+  // Strip tagline after " - ", " | ", " – ", or ": "
+  let base = companyName.split(/\s+[-–|:]\s+/)[0].trim();
+  // Strip common corporate suffixes
+  base = base
+    .replace(/\b(pte\.?\s*ltd\.?|private\s+limited|sdn\.?\s*bhd\.?|ltd\.?|llc|inc\.?|corp\.?|co\.?)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[-–|:,.\s]+$/, '')
+    .trim();
+  return base.length >= 2 ? base : companyName.trim();
+}
+
 async function auditWebsite(rawUrl: string) {
   const url = normalizeUrl(rawUrl);
   if (!url) {
@@ -127,7 +289,10 @@ async function auditWebsite(rawUrl: string) {
       metaPixel: 'UNKNOWN',
       googleTag: 'UNKNOWN',
       whatsappWidget: 'UNKNOWN',
-      discoveredEmail: ''
+      discoveredEmail: '',
+      facebookUrl: '',
+      facebookHandle: '',
+      facebookPageId: ''
     };
   }
 
@@ -137,7 +302,10 @@ async function auditWebsite(rawUrl: string) {
       metaPixel: 'MANUAL CHECK',
       googleTag: 'MANUAL CHECK',
       whatsappWidget: 'MANUAL CHECK',
-      discoveredEmail: ''
+      discoveredEmail: '',
+      facebookUrl: '',
+      facebookHandle: '',
+      facebookPageId: ''
     };
   }
 
@@ -162,7 +330,10 @@ async function auditWebsite(rawUrl: string) {
         metaPixel: 'MANUAL CHECK',
         googleTag: 'MANUAL CHECK',
         whatsappWidget: 'MANUAL CHECK',
-        discoveredEmail: ''
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: ''
       };
     }
 
@@ -172,7 +343,10 @@ async function auditWebsite(rawUrl: string) {
         metaPixel: 'MANUAL CHECK',
         googleTag: 'MANUAL CHECK',
         whatsappWidget: 'MANUAL CHECK',
-        discoveredEmail: ''
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: ''
       };
     }
 
@@ -189,7 +363,10 @@ async function auditWebsite(rawUrl: string) {
         metaPixel: 'MANUAL CHECK',
         googleTag: 'MANUAL CHECK',
         whatsappWidget: 'MANUAL CHECK',
-        discoveredEmail: ''
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: ''
       };
     }
 
@@ -215,13 +392,17 @@ async function auditWebsite(rawUrl: string) {
       lower.includes('whatsapp.com/send');
 
     const emails = extractEmails(html);
+    const fb = extractFacebookPage(html);
 
     return {
       siteStatus: 'Online',
       metaPixel: hasMetaPixel ? (pixelIdMatch ? `YES (${pixelIdMatch[1]})` : 'YES') : 'NO',
       googleTag,
       whatsappWidget: hasWhatsApp ? 'YES' : 'NO',
-      discoveredEmail: emails[0] || ''
+      discoveredEmail: emails[0] || '',
+      facebookUrl: fb.facebookUrl,
+      facebookHandle: fb.facebookHandle,
+      facebookPageId: fb.facebookPageId
     };
   } catch (err) {
     clearTimeout(timeout);
@@ -231,7 +412,10 @@ async function auditWebsite(rawUrl: string) {
       metaPixel: 'MANUAL CHECK',
       googleTag: 'MANUAL CHECK',
       whatsappWidget: 'MANUAL CHECK',
-      discoveredEmail: ''
+      discoveredEmail: '',
+      facebookUrl: '',
+      facebookHandle: '',
+      facebookPageId: ''
     };
   }
 }
@@ -239,7 +423,25 @@ async function auditWebsite(rawUrl: string) {
 function enrichLead(lead: InputLead, audit: Awaited<ReturnType<typeof auditWebsite>>, countryCode: string, idx: number): EnrichedLead {
   const companyName = clean(lead.companyName, 160) || clean(lead.website, 120) || `Business ${idx + 1}`;
   const website = normalizeUrl(lead.website || '');
-  const metaAdLibraryUrl = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${encodeURIComponent(countryCode)}&q=${encodeURIComponent(companyName)}`;
+
+  // Build the most specific Meta Ad Library link possible:
+  // 1) Exact Page ID -> opens ONLY that business's Facebook Page ads
+  // 2) Facebook Page Handle -> exact phrase search for their page handle
+  // 3) Cleaned Brand Name -> exact phrase search (strips "Pte Ltd - Aircon Servicing Singapore" noise)
+  let metaAdLibraryUrl: string;
+  let metaAdSearchMode: EnrichedLead['metaAdSearchMode'];
+
+  if (audit.facebookPageId) {
+    metaAdSearchMode = 'page_id';
+    metaAdLibraryUrl = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&view_all_page_id=${encodeURIComponent(audit.facebookPageId)}&search_type=page`;
+  } else if (audit.facebookHandle) {
+    metaAdSearchMode = 'fb_handle';
+    metaAdLibraryUrl = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${encodeURIComponent(countryCode)}&q=${encodeURIComponent(audit.facebookHandle)}&search_type=keyword_exact_phrase`;
+  } else {
+    metaAdSearchMode = 'brand_exact';
+    const brandQuery = cleanBrandQuery(companyName);
+    metaAdLibraryUrl = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${encodeURIComponent(countryCode)}&q=${encodeURIComponent(brandQuery)}&search_type=keyword_exact_phrase`;
+  }
 
   let priority: EnrichedLead['priority'] = 'REVIEW';
   let recommendedOffer = 'Check Meta Ad Library First';
@@ -278,6 +480,10 @@ function enrichLead(lead: InputLead, audit: Awaited<ReturnType<typeof auditWebsi
     metaPixel: audit.metaPixel,
     googleTag: audit.googleTag,
     whatsappWidget: audit.whatsappWidget,
+    facebookUrl: audit.facebookUrl,
+    facebookHandle: audit.facebookHandle,
+    facebookPageId: audit.facebookPageId,
+    metaAdSearchMode,
     priority,
     recommendedOffer,
     pitchNote,

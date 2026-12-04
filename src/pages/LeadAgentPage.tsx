@@ -18,6 +18,16 @@ import {
 } from 'lucide-react';
 import Logo from '../components/ui/Logo';
 
+type OutreachStatus =
+  | 'NEW'
+  | 'CALLED'
+  | 'EMAILED'
+  | 'WHATSAPP'
+  | 'FOLLOW_UP'
+  | 'REPLIED'
+  | 'WON'
+  | 'NOT_INTERESTED';
+
 type EnrichedLead = {
   id: string;
   niche: string;
@@ -32,11 +42,53 @@ type EnrichedLead = {
   metaPixel: string;
   googleTag: string;
   whatsappWidget: string;
+  facebookUrl?: string;
+  facebookHandle?: string;
+  facebookPageId?: string;
+  metaAdSearchMode?: 'page_id' | 'fb_handle' | 'brand_exact';
   priority: 'HOT (AUDIT)' | 'HOT (CATALYST)' | 'WARM (CATALYST)' | 'REVIEW';
   recommendedOffer: string;
   pitchNote: string;
   metaAdLibraryUrl: string;
+  // Outreach CRM Tracker fields
+  outreachStatus?: OutreachStatus;
+  lastContactedAt?: string;
+  notes?: string;
+  discoveredAt?: string;
 };
+
+const OUTREACH_OPTIONS: Array<{ value: OutreachStatus; label: string; style: string }> = [
+  { value: 'NEW', label: 'New (Not Contacted)', style: 'bg-brand-offwhite text-brand-charcoal/80 border-brand-charcoal/20' },
+  { value: 'CALLED', label: 'Called', style: 'bg-blue-50 text-blue-800 border-blue-200' },
+  { value: 'EMAILED', label: 'Emailed', style: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  { value: 'WHATSAPP', label: 'WhatsApp Sent', style: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  { value: 'FOLLOW_UP', label: 'Follow-Up Needed', style: 'bg-amber-50 text-amber-800 border-amber-300' },
+  { value: 'REPLIED', label: 'Replied / In Talk', style: 'bg-purple-50 text-purple-800 border-purple-200' },
+  { value: 'WON', label: 'Client Won', style: 'bg-brand-yellow text-brand-navy border-brand-navy/20' },
+  { value: 'NOT_INTERESTED', label: 'Not Interested', style: 'bg-brand-charcoal/10 text-brand-charcoal/55 border-brand-charcoal/15' }
+];
+
+function normalizeLeadKey(lead: { website?: string; companyName?: string }): string {
+  if (lead.website) {
+    try {
+      const parsed = new URL(lead.website.startsWith('http') ? lead.website : `https://${lead.website}`);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      if (host && host.includes('.')) return `host:${host}`;
+    } catch {
+      // Fallback to company name
+    }
+  }
+  return `name:${(lead.companyName || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+}
+
+function formatShortDate(iso?: string): string {
+  if (!iso) return '';
+  try {
+    return new Date(iso).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
+  } catch {
+    return '';
+  }
+}
 
 type InputLead = {
   companyName: string;
@@ -156,6 +208,7 @@ export default function LeadAgentPage() {
 
   // Filtering
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
+  const [outreachFilter, setOutreachFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Load saved results & check existing session
@@ -230,15 +283,71 @@ export default function LeadAgentPage() {
   };
 
   const mergeLeads = (incoming: EnrichedLead[]) => {
+    const nowIso = new Date().toISOString();
+    let addedCount = 0;
+    let existingCount = 0;
+    let alreadyContactedCount = 0;
+
     setLeads((prev) => {
-      const existingKeys = new Set(
-        prev.map((l) => (l.website || l.companyName).toLowerCase().trim())
-      );
-      const fresh = incoming.filter(
-        (l) => !existingKeys.has((l.website || l.companyName).toLowerCase().trim())
-      );
-      return [...fresh, ...prev];
+      const existingByKey = new Map<string, EnrichedLead>();
+      for (const item of prev) {
+        existingByKey.set(normalizeLeadKey(item), item);
+      }
+
+      const fresh: EnrichedLead[] = [];
+      const updatedMap = new Map<string, EnrichedLead>(existingByKey);
+
+      for (const item of incoming) {
+        const key = normalizeLeadKey(item);
+        const existing = existingByKey.get(key);
+        if (existing) {
+          existingCount++;
+          const status = existing.outreachStatus || 'NEW';
+          if (status !== 'NEW') alreadyContactedCount++;
+          // Preserve outreach status, lastContactedAt, and notes while refreshing latest audit/FB links
+          updatedMap.set(key, {
+            ...item,
+            id: existing.id,
+            outreachStatus: status,
+            lastContactedAt: existing.lastContactedAt,
+            notes: existing.notes,
+            discoveredAt: existing.discoveredAt || nowIso
+          });
+        } else {
+          addedCount++;
+          fresh.push({
+            ...item,
+            outreachStatus: 'NEW',
+            notes: '',
+            discoveredAt: nowIso
+          });
+        }
+      }
+
+      const refreshedPrev = prev.map((p) => updatedMap.get(normalizeLeadKey(p)) || p);
+      return [...fresh, ...refreshedPrev];
     });
+
+    return { addedCount, existingCount, alreadyContactedCount };
+  };
+
+  const updateLeadOutreach = (id: string, status: OutreachStatus) => {
+    const nowIso = new Date().toISOString();
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === id
+          ? {
+              ...l,
+              outreachStatus: status,
+              lastContactedAt: status === 'NEW' ? undefined : nowIso
+            }
+          : l
+      )
+    );
+  };
+
+  const updateLeadNotes = (id: string, notes: string) => {
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, notes } : l)));
   };
 
   const handleRunDiscover = async (e: React.FormEvent) => {
@@ -265,8 +374,15 @@ export default function LeadAgentPage() {
         setRunError(data.message || 'Failed to discover leads.');
         return;
       }
-      mergeLeads(data.leads || []);
-      setRunStatus(`Added ${(data.leads || []).length} audited leads to your pipeline.`);
+      const incoming: EnrichedLead[] = data.leads || [];
+      const summary = mergeLeads(incoming);
+      if (summary.existingCount > 0) {
+        setRunStatus(
+          `Found ${incoming.length} leads: ${summary.addedCount} new added, ${summary.existingCount} already in tracker (${summary.alreadyContactedCount} previously contacted, statuses preserved).`
+        );
+      } else {
+        setRunStatus(`Added ${summary.addedCount} audited leads to your pipeline.`);
+      }
     } catch {
       setRunError('Request failed. Check your connection and try again.');
     } finally {
@@ -353,7 +469,7 @@ export default function LeadAgentPage() {
         mergeLeads(data.leads || []);
         processed += batch.length;
       }
-      setRunStatus(`Completed Signal Pre-Audit on ${processed} leads!`);
+      setRunStatus(`Completed Signal Pre-Audit on ${processed} leads! Previously tracked outreach statuses were preserved.`);
       setUploadedRows([]);
       setCsvFileName('');
     } catch {
@@ -366,22 +482,30 @@ export default function LeadAgentPage() {
   const filteredLeads = useMemo(() => {
     return leads.filter((l) => {
       if (priorityFilter !== 'ALL' && l.priority !== priorityFilter) return false;
+      const status = l.outreachStatus || 'NEW';
+      if (outreachFilter === 'NEW' && status !== 'NEW') return false;
+      if (outreachFilter === 'CONTACTED' && status === 'NEW') return false;
+      if (outreachFilter === 'FOLLOW_UP' && status !== 'FOLLOW_UP') return false;
+      if (outreachFilter === 'REPLIED_WON' && status !== 'REPLIED' && status !== 'WON') return false;
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         return (
           l.companyName.toLowerCase().includes(q) ||
           l.niche.toLowerCase().includes(q) ||
           l.website.toLowerCase().includes(q) ||
-          l.email.toLowerCase().includes(q)
+          l.email.toLowerCase().includes(q) ||
+          (l.notes || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [leads, priorityFilter, searchTerm]);
+  }, [leads, priorityFilter, outreachFilter, searchTerm]);
 
   const stats = useMemo(() => {
+    const contacted = leads.filter((l) => (l.outreachStatus || 'NEW') !== 'NEW').length;
     return {
       total: leads.length,
+      contacted,
       hotAudit: leads.filter((l) => l.priority === 'HOT (AUDIT)').length,
       hotCatalyst: leads.filter((l) => l.priority === 'HOT (CATALYST)').length,
       emails: leads.filter((l) => l.email && !l.email.toLowerCase().startsWith('via ')).length
@@ -392,6 +516,9 @@ export default function LeadAgentPage() {
     const headers = [
       'Niche',
       'Company Name',
+      'Outreach Status',
+      'Last Contacted',
+      'Outreach Notes',
       'Lead Priority',
       'Meta Pixel',
       'Google Tag',
@@ -399,6 +526,7 @@ export default function LeadAgentPage() {
       'Site Status',
       'Recommended D3 Offer',
       'Official Website',
+      'Facebook Page URL',
       'Public Business Email',
       'Public Phone / WhatsApp',
       'Google Rating',
@@ -412,6 +540,9 @@ export default function LeadAgentPage() {
         [
           l.niche,
           l.companyName,
+          l.outreachStatus || 'NEW',
+          l.lastContactedAt ? formatShortDate(l.lastContactedAt) : '',
+          l.notes || '',
           l.priority,
           l.metaPixel,
           l.googleTag,
@@ -419,6 +550,7 @@ export default function LeadAgentPage() {
           l.siteStatus,
           l.recommendedOffer,
           l.website,
+          l.facebookUrl || '',
           l.email,
           l.phone,
           l.rating,
@@ -434,7 +566,7 @@ export default function LeadAgentPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `D3_Lead_Agent_Export_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `D3_Lead_Tracker_Export_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -799,12 +931,21 @@ export default function LeadAgentPage() {
         </section>
 
         {/* KPI Bar */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="bg-brand-navy text-brand-purewhite rounded-2xl p-5 shadow-sm">
             <span className="font-mono text-[10px] uppercase tracking-widest text-brand-yellow block mb-1">
               Total Leads Saved
             </span>
             <span className="font-display text-3xl font-bold">{stats.total}</span>
+          </div>
+          <div className="bg-brand-purewhite rounded-2xl p-5 border border-emerald-500/25 shadow-sm">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-700 block mb-1">
+              Contacted / Tracked
+            </span>
+            <span className="font-display text-3xl font-bold text-brand-navy">
+              {stats.contacted}
+              <span className="text-sm font-mono font-normal text-brand-charcoal/50"> / {stats.total}</span>
+            </span>
           </div>
           <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
             <span className="font-mono text-[10px] uppercase tracking-widest text-brand-burgundy block mb-1">
@@ -818,7 +959,7 @@ export default function LeadAgentPage() {
             </span>
             <span className="font-display text-3xl font-bold text-brand-navy">{stats.hotCatalyst}</span>
           </div>
-          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
+          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm col-span-2 lg:col-span-1">
             <span className="font-mono text-[10px] uppercase tracking-widest text-[#16A34A] block mb-1">
               Public Emails Ready
             </span>
@@ -826,70 +967,99 @@ export default function LeadAgentPage() {
           </div>
         </section>
 
-        {/* Results Table */}
+        {/* Results & Outreach Tracker Table */}
         <section className="bg-brand-purewhite rounded-3xl shadow-sm border border-brand-charcoal/10 overflow-hidden">
-          <div className="p-5 sm:p-6 border-b border-brand-charcoal/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {['ALL', 'HOT (AUDIT)', 'HOT (CATALYST)', 'WARM (CATALYST)', 'REVIEW'].map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  onClick={() => setPriorityFilter(filter)}
-                  className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                    priorityFilter === filter
-                      ? 'bg-brand-navy text-brand-yellow'
-                      : 'bg-brand-offwhite text-brand-charcoal/70 hover:text-brand-navy'
-                  }`}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 sm:flex-none">
-                <Search className="w-3.5 h-3.5 text-brand-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Filter company, niche..."
-                  className="w-full sm:w-52 rounded-full border border-brand-charcoal/15 bg-brand-offwhite/60 pl-9 pr-4 py-1.5 text-xs focus:border-brand-navy focus:outline-none"
-                />
+          <div className="p-5 sm:p-6 border-b border-brand-charcoal/10 space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {['ALL', 'HOT (AUDIT)', 'HOT (CATALYST)', 'WARM (CATALYST)', 'REVIEW'].map((filter) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    onClick={() => setPriorityFilter(filter)}
+                    className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      priorityFilter === filter
+                        ? 'bg-brand-navy text-brand-yellow'
+                        : 'bg-brand-offwhite text-brand-charcoal/70 hover:text-brand-navy'
+                    }`}
+                  >
+                    {filter}
+                  </button>
+                ))}
               </div>
 
-              <button
-                type="button"
-                onClick={handleDownloadCSV}
-                disabled={filteredLeads.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-4 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40"
-              >
-                <Download className="w-3.5 h-3.5" /> Export CSV ({filteredLeads.length})
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative flex-1 sm:flex-none">
+                  <Search className="w-3.5 h-3.5 text-brand-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Filter company, niche, notes..."
+                    className="w-full sm:w-56 rounded-full border border-brand-charcoal/15 bg-brand-offwhite/60 pl-9 pr-4 py-1.5 text-xs focus:border-brand-navy focus:outline-none"
+                  />
+                </div>
 
-              {leads.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm('Clear all saved leads from this workspace?')) {
-                      setLeads([]);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full border border-brand-charcoal/15 text-brand-charcoal/60 hover:text-brand-burgundy hover:border-brand-burgundy px-3 py-2 text-xs font-semibold cursor-pointer"
-                  title="Clear saved leads"
+                  onClick={handleDownloadCSV}
+                  disabled={filteredLeads.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-4 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" /> Export CSV ({filteredLeads.length})
                 </button>
-              )}
+
+                {leads.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm('Clear all saved leads and outreach history from this browser?')) {
+                        setLeads([]);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-brand-charcoal/15 text-brand-charcoal/60 hover:text-brand-burgundy hover:border-brand-burgundy px-3 py-2 text-xs font-semibold cursor-pointer"
+                    title="Clear saved leads"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Outreach Tracker Status Filters */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-charcoal/5">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50 mr-1">
+                Outreach:
+              </span>
+              {[
+                { key: 'ALL', label: 'All Leads' },
+                { key: 'NEW', label: 'Not Contacted Yet' },
+                { key: 'CONTACTED', label: 'Already Contacted' },
+                { key: 'FOLLOW_UP', label: 'Follow-Up Needed' },
+                { key: 'REPLIED_WON', label: 'Replied / Won' }
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setOutreachFilter(item.key)}
+                  className={`px-3 py-1 rounded-full font-mono text-[10px] font-semibold transition-all cursor-pointer border ${
+                    outreachFilter === item.key
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-brand-purewhite text-brand-charcoal/70 border-brand-charcoal/15 hover:border-brand-navy'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
           {filteredLeads.length === 0 ? (
             <div className="p-12 text-center">
               <Globe className="w-10 h-10 text-brand-navy/25 mx-auto mb-3" />
-              <p className="font-display font-bold text-lg text-brand-navy">No leads scanned yet</p>
+              <p className="font-display font-bold text-lg text-brand-navy">No leads match this filter</p>
               <p className="text-xs text-brand-charcoal/60 mt-1 max-w-md mx-auto">
-                Run a niche search or paste/upload business websites above to populate your D3 outreach pipeline.
+                Run a niche search above or switch filters to view your saved outreach pipeline.
               </p>
             </div>
           ) : (
@@ -898,105 +1068,177 @@ export default function LeadAgentPage() {
                 <thead>
                   <tr className="bg-brand-offwhite border-b border-brand-charcoal/10 font-mono text-[10px] font-bold uppercase tracking-wider text-brand-navy">
                     <th className="py-3.5 px-4">Company &amp; Niche</th>
+                    <th className="py-3.5 px-4">Outreach Tracker</th>
                     <th className="py-3.5 px-4">Priority</th>
                     <th className="py-3.5 px-4">Meta Pixel / Tags</th>
                     <th className="py-3.5 px-4">Contact</th>
                     <th className="py-3.5 px-4">Recommended Pitch</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-4 text-right">FB &amp; Meta Ads</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-charcoal/10 text-xs">
-                  {filteredLeads.map((lead) => (
-                    <tr key={lead.id} className="hover:bg-brand-offwhite/50 transition-colors">
-                      <td className="py-3.5 px-4 align-top">
-                        <div className="font-bold text-brand-navy text-sm">{lead.companyName}</div>
-                        <div className="flex flex-wrap items-center gap-2 mt-1">
-                          <span className="font-mono text-[10px] uppercase bg-brand-navy/5 text-brand-navy px-2 py-0.5 rounded">
-                            {lead.niche}
-                          </span>
-                          {lead.rating && (
-                            <span className="text-[11px] text-brand-charcoal/60">★ {lead.rating}</span>
+                  {filteredLeads.map((lead) => {
+                    const status = lead.outreachStatus || 'NEW';
+                    const isContacted = status !== 'NEW';
+                    const statusMeta = OUTREACH_OPTIONS.find((o) => o.value === status) || OUTREACH_OPTIONS[0];
+                    const adModeLabel =
+                      lead.metaAdSearchMode === 'page_id'
+                        ? 'Exact Page ID'
+                        : lead.metaAdSearchMode === 'fb_handle'
+                          ? 'FB Handle Match'
+                          : 'Exact Brand';
+
+                    return (
+                      <tr
+                        key={lead.id}
+                        className={`transition-colors ${
+                          isContacted ? 'bg-emerald-50/35 hover:bg-emerald-50/60' : 'hover:bg-brand-offwhite/50'
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 align-top">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-brand-navy text-sm">{lead.companyName}</span>
+                            {isContacted && (
+                              <span className="font-mono text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                Contacted
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 mt-1">
+                            <span className="font-mono text-[10px] uppercase bg-brand-navy/5 text-brand-navy px-2 py-0.5 rounded">
+                              {lead.niche}
+                            </span>
+                            {lead.rating && (
+                              <span className="text-[11px] text-brand-charcoal/60">★ {lead.rating}</span>
+                            )}
+                          </div>
+                          {lead.website && (
+                            <a
+                              href={lead.website}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[11px] text-brand-burgundy hover:underline mt-1 break-all"
+                            >
+                              {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}
+                              <ExternalLink className="w-3 h-3 shrink-0" />
+                            </a>
                           )}
-                        </div>
-                        {lead.website && (
-                          <a
-                            href={lead.website}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-mono text-[11px] text-brand-burgundy hover:underline mt-1 break-all"
+                        </td>
+
+                        <td className="py-3.5 px-4 align-top min-w-[195px] space-y-1.5">
+                          <select
+                            value={status}
+                            onChange={(e) => updateLeadOutreach(lead.id, e.target.value as OutreachStatus)}
+                            aria-label={`Outreach status for ${lead.companyName}`}
+                            className={`w-full rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-navy/20 ${statusMeta.style}`}
                           >
-                            {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}
-                            <ExternalLink className="w-3 h-3 shrink-0" />
-                          </a>
-                        )}
-                      </td>
+                            {OUTREACH_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value} className="bg-white text-brand-navy font-sans normal-case">
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          {lead.lastContactedAt && (
+                            <div className="font-mono text-[10px] text-emerald-700">
+                              Updated: {formatShortDate(lead.lastContactedAt)}
+                            </div>
+                          )}
+                          <input
+                            type="text"
+                            value={lead.notes || ''}
+                            onChange={(e) => updateLeadNotes(lead.id, e.target.value)}
+                            placeholder="Add call / email note..."
+                            aria-label={`Notes for ${lead.companyName}`}
+                            className="w-full rounded-lg border border-brand-charcoal/15 bg-white/90 px-2.5 py-1 text-[11px] text-brand-charcoal placeholder:text-brand-charcoal/40 focus:border-brand-navy focus:outline-none"
+                          />
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                        <span
-                          className={`inline-block font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
-                            lead.priority === 'HOT (AUDIT)'
-                              ? 'bg-brand-yellow text-brand-navy'
-                              : lead.priority === 'HOT (CATALYST)'
-                                ? 'bg-brand-burgundy/10 text-brand-burgundy border border-brand-burgundy/25'
-                                : lead.priority === 'WARM (CATALYST)'
-                                  ? 'bg-brand-navy/10 text-brand-navy'
-                                  : 'bg-brand-charcoal/10 text-brand-charcoal/70'
-                          }`}
-                        >
-                          {lead.priority}
-                        </span>
-                        <div className="text-[10px] text-brand-charcoal/50 mt-1">{lead.siteStatus}</div>
-                      </td>
-
-                      <td className="py-3.5 px-4 align-top font-mono text-[11px] space-y-1">
-                        <div>
-                          <span className="text-brand-charcoal/50">Pixel: </span>
+                        <td className="py-3.5 px-4 align-top whitespace-nowrap">
                           <span
-                            className={
-                              lead.metaPixel.startsWith('YES')
-                                ? 'font-bold text-[#16A34A]'
-                                : lead.metaPixel === 'NO'
-                                  ? 'font-bold text-brand-burgundy'
-                                  : 'text-brand-charcoal/60'
-                            }
+                            className={`inline-block font-mono text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
+                              lead.priority === 'HOT (AUDIT)'
+                                ? 'bg-brand-yellow text-brand-navy'
+                                : lead.priority === 'HOT (CATALYST)'
+                                  ? 'bg-brand-burgundy/10 text-brand-burgundy border border-brand-burgundy/25'
+                                  : lead.priority === 'WARM (CATALYST)'
+                                    ? 'bg-brand-navy/10 text-brand-navy'
+                                    : 'bg-brand-charcoal/10 text-brand-charcoal/70'
+                            }`}
                           >
-                            {lead.metaPixel}
+                            {lead.priority}
                           </span>
-                        </div>
-                        <div>
-                          <span className="text-brand-charcoal/50">Google: </span>
-                          <span className="text-brand-navy">{lead.googleTag}</span>
-                        </div>
-                        <div>
-                          <span className="text-brand-charcoal/50">WA: </span>
-                          <span className="text-brand-navy">{lead.whatsappWidget}</span>
-                        </div>
-                      </td>
+                          <div className="text-[10px] text-brand-charcoal/50 mt-1">{lead.siteStatus}</div>
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top space-y-1">
-                        <div className="font-mono text-[11px] text-brand-navy break-all">{lead.email}</div>
-                        {lead.phone && <div className="text-[11px] text-brand-charcoal/70">{lead.phone}</div>}
-                      </td>
+                        <td className="py-3.5 px-4 align-top font-mono text-[11px] space-y-1">
+                          <div>
+                            <span className="text-brand-charcoal/50">Pixel: </span>
+                            <span
+                              className={
+                                lead.metaPixel.startsWith('YES')
+                                  ? 'font-bold text-[#16A34A]'
+                                  : lead.metaPixel === 'NO'
+                                    ? 'font-bold text-brand-burgundy'
+                                    : 'text-brand-charcoal/60'
+                              }
+                            >
+                              {lead.metaPixel}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-brand-charcoal/50">Google: </span>
+                            <span className="text-brand-navy">{lead.googleTag}</span>
+                          </div>
+                          <div>
+                            <span className="text-brand-charcoal/50">WA: </span>
+                            <span className="text-brand-navy">{lead.whatsappWidget}</span>
+                          </div>
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top max-w-xs">
-                        <div className="font-bold text-brand-navy text-[11px] mb-0.5">
-                          {lead.recommendedOffer}
-                        </div>
-                        <p className="text-[11px] text-brand-charcoal/70 leading-relaxed">{lead.pitchNote}</p>
-                      </td>
+                        <td className="py-3.5 px-4 align-top space-y-1">
+                          <div className="font-mono text-[11px] text-brand-navy break-all">{lead.email}</div>
+                          {lead.phone && <div className="text-[11px] text-brand-charcoal/70">{lead.phone}</div>}
+                        </td>
 
-                      <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
-                        <a
-                          href={lead.metaAdLibraryUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider"
-                        >
-                          Meta Ads <ExternalLink className="w-3 h-3" />
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
+                        <td className="py-3.5 px-4 align-top max-w-xs">
+                          <div className="font-bold text-brand-navy text-[11px] mb-0.5">
+                            {lead.recommendedOffer}
+                          </div>
+                          <p className="text-[11px] text-brand-charcoal/70 leading-relaxed">{lead.pitchNote}</p>
+                        </td>
+
+                        <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                          <div className="flex flex-col items-end gap-1.5">
+                            {lead.facebookUrl ? (
+                              <a
+                                href={lead.facebookUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/25 hover:bg-[#1877F2] hover:text-white transition-all px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                              >
+                                FB Page <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ) : (
+                              <span className="font-mono text-[9px] uppercase tracking-wider text-brand-charcoal/40">
+                                No FB link on site
+                              </span>
+                            )}
+                            <a
+                              href={lead.metaAdLibraryUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                            >
+                              Meta Ads <ExternalLink className="w-3 h-3" />
+                            </a>
+                            <span className="font-mono text-[9px] text-brand-charcoal/45">
+                              {adModeLabel}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
