@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { motion, useAnimation, useInView, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, AlertTriangle, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowLeft, AlertTriangle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
@@ -410,7 +410,6 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                     onClick={() => setMode('quiz')}
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy transition-all px-7 py-4 font-bold text-sm text-center uppercase tracking-wider shadow-md cursor-pointer"
                   >
-                    <Sparkles className="w-4 h-4 shrink-0" />
                     <span>Take the 2-Min Signal Score Check</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
@@ -421,7 +420,7 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
                     Book a 15-Min Signal Check Call
                   </Link>
                 </div>
-                <p className="text-xs text-brand-charcoal/60 mt-4">
+                <p className="text-sm sm:text-base text-brand-charcoal/75 mt-5 leading-relaxed font-medium">
                   * Instant automated self-diagnostic. Full technical score is derived from our 6-layer Lead Engine Audit.
                 </p>
               </div>

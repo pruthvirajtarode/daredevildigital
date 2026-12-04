@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { MessageSquare, X, Send, Sparkles, User, Bot } from 'lucide-react';
+import { MessageSquare, X, Send, User, Bot } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 type Message = {
@@ -91,7 +91,7 @@ export default function Chatbot() {
             <div className="bg-brand-navy p-4 text-brand-purewhite flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="bg-brand-yellow/20 p-2 rounded-full">
-                  <Sparkles className="h-5 w-5 text-brand-yellow" />
+                  <MessageSquare className="h-5 w-5 text-brand-yellow" />
                 </div>
                 <div>
                   <h3 className="font-display font-bold">Daredevil AI</h3>

@@ -7,7 +7,6 @@ import {
   Upload,
   Download,
   ExternalLink,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   Globe,
@@ -834,7 +833,7 @@ export default function LeadAgentPage() {
                     disabled={isRunning}
                     className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-navy hover:text-brand-purewhite transition-all px-5 py-3 text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-60"
                   >
-                    {isRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    {isRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                     {isRunning ? 'Running...' : 'Find Leads'}
                   </button>
                 </div>
@@ -909,7 +908,7 @@ export default function LeadAgentPage() {
                   disabled={isRunning}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow text-brand-navy hover:bg-brand-navy hover:text-brand-purewhite transition-all px-7 py-3 text-xs font-bold uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-60"
                 >
-                  {isRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {isRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   {isRunning ? 'Scanning Websites...' : 'Run D3 Signal Pre-Audit'}
                 </button>
               </div>
