@@ -10,7 +10,7 @@ export default function BlueprintPage() {
         title="The Blueprint"
         description="A six-layer digital marketing execution roadmap mapped before you spend a dollar on paid ads."
       />
-      <Blueprint />
+      <Blueprint headingAs="h1" />
       <section id="blueprint-form" className="py-12 lg:py-16 bg-brand-offwhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <SectionHeading

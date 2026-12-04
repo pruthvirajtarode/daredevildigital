@@ -4,7 +4,7 @@ import { pricing } from '../../data/pricing';
 import { contact } from '../../data/contact';
 import { motion } from 'framer-motion';
 
-export default function Blueprint() {
+export default function Blueprint({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' }) {
   const layers = [
     {
       num: "01",
@@ -45,6 +45,7 @@ export default function Blueprint() {
           {/* Left Column: Layers */}
           <div className="lg:col-span-7">
             <SectionHeading
+              as={headingAs}
               eyebrow="STRATEGIC MAPPING"
               title="Six Layers. Your Entire Marketing Execution, Mapped Before You Spend a Dollar."
               description="The audit diagnoses what is broken in active accounts. The Blueprint builds what does not exist yet. We outline a clear, launch ready specification for early stage brands."

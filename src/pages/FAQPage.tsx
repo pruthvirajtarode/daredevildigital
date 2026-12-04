@@ -8,7 +8,7 @@ export default function FAQPage() {
         title="FAQ"
         description="Frequently asked questions about Daredevil Digital's services, management structure, and performance marketing strategies."
       />
-      <FAQ />
+      <FAQ headingAs="h1" />
     </div>
   );
 }

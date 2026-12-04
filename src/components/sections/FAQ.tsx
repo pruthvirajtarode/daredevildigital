@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import SectionHeading from '../ui/SectionHeading';
 import { faqs } from '../../data/faq';
 
-export default function FAQ() {
+export default function FAQ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const toggleFaq = (index: number) => {
@@ -18,6 +18,7 @@ export default function FAQ() {
           {/* Left Heading */}
           <div className="lg:col-span-5">
             <SectionHeading
+              as={headingAs}
               eyebrow="COMMON QUESTIONS"
               title="Questions We Get Before the Audit Call."
               description="Everything you need to know about the Lead Engine Audit access rules, Option B graduation thresholds, and how exclusivity contracts operate."

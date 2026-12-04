@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import SectionHeading from '../ui/SectionHeading';
 import { pricing } from '../../data/pricing';
 
-export default function LeadEngineAudit() {
+export default function LeadEngineAudit({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' }) {
   const layers = [
     {
       num: "01",
@@ -51,6 +51,7 @@ export default function LeadEngineAudit() {
           {/* Left Column: Diagnostics */}
           <div className="lg:col-span-7">
             <SectionHeading
+              as={headingAs}
               eyebrow="DEEP DIAGNOSTIC"
               title="Six Layers. Every Place Your Meta Campaign Can Break."
               description="We score your account on platform configuration, not arbitrary industry benchmarks. Every finding maps to Meta's own documentation, and every Critical issue includes a fix."

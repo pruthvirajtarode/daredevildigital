@@ -4,7 +4,7 @@ import SectionHeading from '../ui/SectionHeading';
 import Button from '../ui/Button';
 import { RefreshCw, Layers, Users } from 'lucide-react';
 
-export default function SignalLoop() {
+export default function SignalLoop({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' }) {
   const [activeStep, setActiveStep] = useState(0);
 
   const steps = [
@@ -35,6 +35,7 @@ export default function SignalLoop() {
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div>
           <SectionHeading
+            as={headingAs}
             eyebrow="THE OPERATIONAL PHILOSOPHY"
             title="The Signal Loop"
             description="Most agencies set up the browser Pixel and stop. We push qualified leads, booked appointments, and closed sales back to Meta so the algorithm targets buyers, not just browsers."

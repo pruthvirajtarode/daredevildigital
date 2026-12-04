@@ -12,7 +12,7 @@ export default function SignalAuditPage() {
         title="The Signal Audit"
         description="We evaluate your Meta Ads pixel data, CAPI tracking, and CRM offline event syncing to find out exactly where the platform algorithm is breaking."
       />
-      <SignalLoop />
+      <SignalLoop headingAs="h1" />
       <LeadEngineAudit />
       <PerformanceTracks />
       <section id="audit-form" className="py-12 lg:py-16 bg-brand-offwhite border-t border-brand-charcoal/5">

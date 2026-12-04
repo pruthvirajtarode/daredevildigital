@@ -12,7 +12,7 @@ export default function AuditPage() {
       />
       {/* White spacer matches the fixed navbar height so content starts cleanly below */}
       <div className="bg-brand-offwhite h-20 lg:h-24" />
-      <LeadEngineAudit />
+      <LeadEngineAudit headingAs="h1" />
       <section id="audit-form" className="py-12 lg:py-16 bg-brand-offwhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <SectionHeading
