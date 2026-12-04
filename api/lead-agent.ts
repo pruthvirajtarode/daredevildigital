@@ -800,9 +800,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Fetch existing outreach fields from Supabase so we NEVER overwrite contacted status or notes
       const existingMap = new Map<string, { outreach_status: string; last_contacted_at: string | null; notes: string; discovered_at: string }>();
       if (keys.length > 0) {
-        const encodedKeys = keys.map((k) => `"${k.replace(/"/g, '')}"`).join(',');
         const existingRows = await supabaseRequest<SupabaseLeadRow[]>(
-          `d3_leads?select=lead_key,outreach_status,last_contacted_at,notes,discovered_at&lead_key=in.(${encodeURIComponent(encodedKeys)})`
+          'd3_leads?select=lead_key,outreach_status,last_contacted_at,notes,discovered_at&limit=2000'
         );
         for (const row of existingRows) {
           existingMap.set(row.lead_key, row);

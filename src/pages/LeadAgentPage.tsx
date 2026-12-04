@@ -290,31 +290,53 @@ export default function LeadAgentPage() {
         body: JSON.stringify({ action: 'list', password: activePass })
       });
       const data = await resp.json();
-      if (resp.ok && data.success && data.supabaseConfigured && Array.isArray(data.leads)) {
+      if (!resp.ok || !data.success) {
+        setRunError(data.message || 'Could not sync with Supabase.');
+        return;
+      }
+      if (data.supabaseConfigured && Array.isArray(data.leads)) {
         const cloudLeads: EnrichedLead[] = deduplicateLeads(data.leads);
-        // Merge cloud leads with any local-only leads so nothing is ever lost
-        setLeads((localPrev) => {
-          const merged = new Map<string, EnrichedLead>();
-          for (const item of cloudLeads) {
-            merged.set(normalizeLeadKey(item), { ...item, id: normalizeLeadKey(item) });
+        // Read latest local leads from storage so we can upload any local-only leads outside setState
+        let localSnapshot: EnrichedLead[] = [];
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_RESULTS);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) localSnapshot = deduplicateLeads(parsed);
           }
-          const localOnly: EnrichedLead[] = [];
-          for (const item of deduplicateLeads(localPrev)) {
-            const k = normalizeLeadKey(item);
-            if (!merged.has(k)) {
-              merged.set(k, { ...item, id: k });
-              localOnly.push({ ...item, id: k });
-            }
+        } catch {
+          // Ignore malformed local cache
+        }
+
+        const merged = new Map<string, EnrichedLead>();
+        for (const item of cloudLeads) {
+          const k = normalizeLeadKey(item);
+          merged.set(k, { ...item, id: k });
+        }
+
+        const localOnly: EnrichedLead[] = [];
+        for (const item of localSnapshot) {
+          const k = normalizeLeadKey(item);
+          if (!merged.has(k)) {
+            const normalizedItem = { ...item, id: k };
+            merged.set(k, normalizedItem);
+            localOnly.push(normalizedItem);
           }
-          if (localOnly.length > 0) {
-            void fetch('/api/lead-agent', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'upsert', password: activePass, leads: localOnly })
-            }).catch(() => {});
+        }
+
+        setLeads([...merged.values()]);
+
+        if (localOnly.length > 0) {
+          const upResp = await fetch('/api/lead-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'upsert', password: activePass, leads: localOnly })
+          });
+          const upData = await upResp.json();
+          if (!upResp.ok || !upData.success) {
+            setRunError(upData.message || 'Failed to upload local leads to Supabase.');
           }
-          return [...merged.values()];
-        });
+        }
       }
     } catch {
       // Keep local cache if offline
@@ -327,11 +349,15 @@ export default function LeadAgentPage() {
     if (!supabaseConfigured || items.length === 0) return;
     setIsSyncing(true);
     try {
-      await fetch('/api/lead-agent', {
+      const resp = await fetch('/api/lead-agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'upsert', password: activePass, leads: items })
       });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setRunError(data.message || 'Failed to sync new leads to Supabase.');
+      }
     } catch {
       // Non-blocking
     } finally {
