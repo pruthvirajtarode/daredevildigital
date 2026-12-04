@@ -171,7 +171,10 @@ export default async function handler(
       return res.status(400).json({ success: false, message: 'Invalid email address' });
     }
 
-    const webhookUrl = process.env.WIX_CONTACT_WEBHOOK_URL;
+    const webhookUrl =
+      data.funnelType === 'signal_check' && process.env.WIX_QUIZ_WEBHOOK_URL
+        ? process.env.WIX_QUIZ_WEBHOOK_URL
+        : process.env.WIX_CONTACT_WEBHOOK_URL;
 
     if (!webhookUrl) {
       console.error('WIX_CONTACT_WEBHOOK_URL environment variable is missing.');
