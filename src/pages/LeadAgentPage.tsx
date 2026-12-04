@@ -609,20 +609,21 @@ export default function LeadAgentPage() {
                 Access Passcode
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-white/40 absolute left-4 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-brand-navy/50 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                 <input
                   type={showPass ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter internal passcode"
-                  className="w-full rounded-xl bg-white/5 border border-white/15 pl-11 pr-11 py-3.5 text-sm text-brand-purewhite placeholder:text-white/30 focus:border-brand-yellow focus:outline-none"
+                  className="w-full rounded-xl bg-brand-purewhite border border-white/20 pl-11 pr-12 py-3.5 text-sm text-brand-navy placeholder:text-brand-charcoal/45 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow/40 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-brand-yellow cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 p-1.5 rounded-lg text-brand-navy/65 hover:text-brand-navy hover:bg-brand-navy/10 transition-colors cursor-pointer"
                   aria-label={showPass ? 'Hide passcode' : 'Show passcode'}
+                  title={showPass ? 'Hide passcode' : 'Show passcode'}
                 >
                   {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
