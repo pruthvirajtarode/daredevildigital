@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
   Lock,
@@ -13,7 +13,8 @@ import {
   RefreshCw,
   Trash2,
   Eye,
-  EyeOff
+  EyeOff,
+  Cloud
 } from 'lucide-react';
 import Logo from '../components/ui/Logo';
 
@@ -67,17 +68,58 @@ const OUTREACH_OPTIONS: Array<{ value: OutreachStatus; label: string; style: str
   { value: 'NOT_INTERESTED', label: 'Not Interested', style: 'bg-brand-charcoal/10 text-brand-charcoal/55 border-brand-charcoal/15' }
 ];
 
+const GENERIC_NON_WEBSITE_HOSTS = new Set([
+  'wa.me',
+  'api.whatsapp.com',
+  'whatsapp.com',
+  'facebook.com',
+  'fb.com',
+  'instagram.com',
+  'linktr.ee',
+  'bit.ly',
+  't.me',
+  'goo.gl',
+  'maps.google.com'
+]);
+
 function normalizeLeadKey(lead: { website?: string; companyName?: string }): string {
   if (lead.website) {
     try {
       const parsed = new URL(lead.website.startsWith('http') ? lead.website : `https://${lead.website}`);
       const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-      if (host && host.includes('.')) return `host:${host}`;
+      if (host && host.includes('.') && !GENERIC_NON_WEBSITE_HOSTS.has(host)) {
+        return `host:${host}`;
+      }
     } catch {
       // Fallback to company name
     }
   }
   return `name:${(lead.companyName || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+}
+
+function deduplicateLeads(items: EnrichedLead[]): EnrichedLead[] {
+  const seen = new Map<string, EnrichedLead>();
+  for (const item of items) {
+    const key = normalizeLeadKey(item);
+    if (!key || key === 'name:') continue;
+    const existing = seen.get(key);
+    if (!existing) {
+      seen.set(key, { ...item, id: key });
+    } else if ((existing.outreachStatus || 'NEW') === 'NEW' && item.outreachStatus && item.outreachStatus !== 'NEW') {
+      seen.set(key, { ...item, id: key });
+    }
+  }
+  return [...seen.values()];
+}
+
+function buildFindFbUrl(companyName: string): string {
+  const base = companyName
+    .split(/\s+[-–|:]\s+/)[0]
+    .replace(/\b(pte\.?\s*ltd\.?|private\s+limited|sdn\.?\s*bhd\.?|ltd\.?|llc|inc\.?|corp\.?|co\.?)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  const query = base.length >= 2 ? base : companyName.trim();
+  return `https://www.facebook.com/search/pages/?q=${encodeURIComponent(query)}`;
 }
 
 function formatShortDate(iso?: string): string {
@@ -179,8 +221,11 @@ export default function LeadAgentPage() {
   const [showPass, setShowPass] = useState(false);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [googlePlacesConfigured, setGooglePlacesConfigured] = useState<boolean | null>(null);
+  const [supabaseConfigured, setSupabaseConfigured] = useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const noteTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   // Active workspace tab
   const [activeTab, setActiveTab] = useState<'discover' | 'audit'>('discover');
@@ -216,7 +261,7 @@ export default function LeadAgentPage() {
       const saved = localStorage.getItem(STORAGE_KEY_RESULTS);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setLeads(parsed);
+        if (Array.isArray(parsed)) setLeads(deduplicateLeads(parsed));
       }
     } catch {
       // Ignore malformed storage
@@ -235,6 +280,64 @@ export default function LeadAgentPage() {
       // Ignore storage quota errors
     }
   }, [leads]);
+
+  const pullFromSupabase = async (activePass: string) => {
+    setIsSyncing(true);
+    try {
+      const resp = await fetch('/api/lead-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list', password: activePass })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.success && data.supabaseConfigured && Array.isArray(data.leads)) {
+        const cloudLeads: EnrichedLead[] = deduplicateLeads(data.leads);
+        // Merge cloud leads with any local-only leads so nothing is ever lost
+        setLeads((localPrev) => {
+          const merged = new Map<string, EnrichedLead>();
+          for (const item of cloudLeads) {
+            merged.set(normalizeLeadKey(item), { ...item, id: normalizeLeadKey(item) });
+          }
+          const localOnly: EnrichedLead[] = [];
+          for (const item of deduplicateLeads(localPrev)) {
+            const k = normalizeLeadKey(item);
+            if (!merged.has(k)) {
+              merged.set(k, { ...item, id: k });
+              localOnly.push({ ...item, id: k });
+            }
+          }
+          if (localOnly.length > 0) {
+            void fetch('/api/lead-agent', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'upsert', password: activePass, leads: localOnly })
+            }).catch(() => {});
+          }
+          return [...merged.values()];
+        });
+      }
+    } catch {
+      // Keep local cache if offline
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const pushUpsertToSupabase = async (items: EnrichedLead[], activePass: string) => {
+    if (!supabaseConfigured || items.length === 0) return;
+    setIsSyncing(true);
+    try {
+      await fetch('/api/lead-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upsert', password: activePass, leads: items })
+      });
+    } catch {
+      // Non-blocking
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   const verifyAndUnlock = async (passToCheck: string, silent = false) => {
     if (!passToCheck.trim()) return;
@@ -255,12 +358,18 @@ export default function LeadAgentPage() {
         setIsUnlocked(false);
         return;
       }
-      setPassword(passToCheck.trim());
-      sessionStorage.setItem(SESSION_KEY_PASS, passToCheck.trim());
+      const cleanPass = passToCheck.trim();
+      setPassword(cleanPass);
+      sessionStorage.setItem(SESSION_KEY_PASS, cleanPass);
       setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
+      const hasSupabase = Boolean(data.supabaseConfigured);
+      setSupabaseConfigured(hasSupabase);
       setIsUnlocked(true);
       if (!data.googlePlacesConfigured) {
         setActiveTab('audit');
+      }
+      if (hasSupabase) {
+        void pullFromSupabase(cleanPass);
       }
     } catch {
       if (!silent) setAuthError('Could not connect to the D3 Lead Agent API. Make sure this is running on Vercel.');
@@ -283,20 +392,22 @@ export default function LeadAgentPage() {
 
   const mergeLeads = (incoming: EnrichedLead[]) => {
     const nowIso = new Date().toISOString();
+    const dedupedIncoming = deduplicateLeads(incoming);
     let addedCount = 0;
     let existingCount = 0;
     let alreadyContactedCount = 0;
 
     setLeads((prev) => {
+      const cleanPrev = deduplicateLeads(prev);
       const existingByKey = new Map<string, EnrichedLead>();
-      for (const item of prev) {
+      for (const item of cleanPrev) {
         existingByKey.set(normalizeLeadKey(item), item);
       }
 
       const fresh: EnrichedLead[] = [];
       const updatedMap = new Map<string, EnrichedLead>(existingByKey);
 
-      for (const item of incoming) {
+      for (const item of dedupedIncoming) {
         const key = normalizeLeadKey(item);
         const existing = existingByKey.get(key);
         if (existing) {
@@ -306,7 +417,7 @@ export default function LeadAgentPage() {
           // Preserve outreach status, lastContactedAt, and notes while refreshing latest audit/FB links
           updatedMap.set(key, {
             ...item,
-            id: existing.id,
+            id: key,
             outreachStatus: status,
             lastContactedAt: existing.lastContactedAt,
             notes: existing.notes,
@@ -316,6 +427,7 @@ export default function LeadAgentPage() {
           addedCount++;
           fresh.push({
             ...item,
+            id: key,
             outreachStatus: 'NEW',
             notes: '',
             discoveredAt: nowIso
@@ -323,30 +435,63 @@ export default function LeadAgentPage() {
         }
       }
 
-      const refreshedPrev = prev.map((p) => updatedMap.get(normalizeLeadKey(p)) || p);
+      const refreshedPrev = cleanPrev.map((p) => updatedMap.get(normalizeLeadKey(p)) || p);
       return [...fresh, ...refreshedPrev];
     });
+
+    if (dedupedIncoming.length > 0) {
+      void pushUpsertToSupabase(dedupedIncoming, password);
+    }
 
     return { addedCount, existingCount, alreadyContactedCount };
   };
 
   const updateLeadOutreach = (id: string, status: OutreachStatus) => {
     const nowIso = new Date().toISOString();
+    const lastContactedAt = status === 'NEW' ? undefined : nowIso;
     setLeads((prev) =>
       prev.map((l) =>
         l.id === id
           ? {
               ...l,
               outreachStatus: status,
-              lastContactedAt: status === 'NEW' ? undefined : nowIso
+              lastContactedAt
             }
           : l
       )
     );
+    if (supabaseConfigured && password) {
+      void fetch('/api/lead-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update',
+          password,
+          leadKey: id,
+          outreachStatus: status,
+          lastContactedAt: lastContactedAt || null
+        })
+      }).catch(() => {});
+    }
   };
 
   const updateLeadNotes = (id: string, notes: string) => {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, notes } : l)));
+    if (supabaseConfigured && password) {
+      if (noteTimersRef.current[id]) clearTimeout(noteTimersRef.current[id]);
+      noteTimersRef.current[id] = setTimeout(() => {
+        void fetch('/api/lead-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update',
+            password,
+            leadKey: id,
+            notes
+          })
+        }).catch(() => {});
+      }, 600);
+    }
   };
 
   const handleRunDiscover = async (e: React.FormEvent) => {
@@ -487,7 +632,7 @@ export default function LeadAgentPage() {
       if (outreachFilter === 'FOLLOW_UP' && status !== 'FOLLOW_UP') return false;
       if (outreachFilter === 'REPLIED_WON' && status !== 'REPLIED' && status !== 'WON') return false;
       if (searchTerm.trim()) {
-        const q = searchTerm.toLowerCase();
+        const q = searchTerm.trim().toLowerCase();
         return (
           l.companyName.toLowerCase().includes(q) ||
           l.niche.toLowerCase().includes(q) ||
@@ -671,7 +816,7 @@ export default function LeadAgentPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <span
               className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border ${
                 googlePlacesConfigured
@@ -686,6 +831,25 @@ export default function LeadAgentPage() {
               />
               {googlePlacesConfigured ? 'Google Places Connected' : 'URL / CSV Mode Ready'}
             </span>
+            {supabaseConfigured ? (
+              <button
+                type="button"
+                onClick={() => pullFromSupabase(password)}
+                disabled={isSyncing}
+                title="Refresh shared team tracker from Supabase"
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border bg-[#22C55E]/15 text-[#4ADE80] border-[#22C55E]/30 hover:bg-[#22C55E]/25 transition-all cursor-pointer"
+              >
+                <Cloud className={`w-3.5 h-3.5 ${isSyncing ? 'animate-pulse' : ''}`} />
+                {isSyncing ? 'Syncing...' : 'Team Sync Live'}
+              </button>
+            ) : (
+              <span
+                title="Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel to sync across devices"
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border bg-white/5 text-brand-offwhite/70 border-white/15"
+              >
+                <Cloud className="w-3.5 h-3.5" /> Local Browser Only
+              </span>
+            )}
             <button
               type="button"
               onClick={handleSignOut}
@@ -1013,8 +1177,15 @@ export default function LeadAgentPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm('Clear all saved leads and outreach history from this browser?')) {
+                      if (window.confirm('Clear all saved leads and outreach history?')) {
                         setLeads([]);
+                        if (supabaseConfigured && password) {
+                          void fetch('/api/lead-agent', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'clear', password })
+                          }).catch(() => {});
+                        }
                       }
                     }}
                     className="inline-flex items-center gap-1 rounded-full border border-brand-charcoal/15 text-brand-charcoal/60 hover:text-brand-burgundy hover:border-brand-burgundy px-3 py-2 text-xs font-semibold cursor-pointer"
@@ -1051,6 +1222,25 @@ export default function LeadAgentPage() {
                   {item.label}
                 </button>
               ))}
+            </div>
+
+            {/* Priority Legend */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-brand-charcoal/5 text-[11px] text-brand-charcoal/65">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50">
+                Legend:
+              </span>
+              <span>
+                <strong className="text-brand-navy">HOT (AUDIT)</strong> = Live Meta Pixel detected
+              </span>
+              <span>
+                <strong className="text-brand-burgundy">HOT (CATALYST)</strong> = Google tags live, no Meta Pixel
+              </span>
+              <span>
+                <strong className="text-brand-navy">WARM (CATALYST)</strong> = Active site, no ad tags yet
+              </span>
+              <span>
+                <strong className="text-brand-charcoal/70">REVIEW</strong> = Site blocked scan or no website
+              </span>
             </div>
           </div>
 
@@ -1219,9 +1409,15 @@ export default function LeadAgentPage() {
                                 FB Page <ExternalLink className="w-3 h-3" />
                               </a>
                             ) : (
-                              <span className="font-mono text-[9px] uppercase tracking-wider text-brand-charcoal/40">
-                                No FB link on site
-                              </span>
+                              <a
+                                href={buildFindFbUrl(lead.companyName)}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="No FB link found on their homepage. Click to search Facebook Pages for this brand."
+                                className="inline-flex items-center gap-1 rounded-full bg-brand-offwhite text-brand-charcoal/70 border border-brand-charcoal/15 hover:border-[#1877F2] hover:text-[#1877F2] transition-all px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                              >
+                                Find FB Page <ExternalLink className="w-3 h-3" />
+                              </a>
                             )}
                             <a
                               href={lead.metaAdLibraryUrl}

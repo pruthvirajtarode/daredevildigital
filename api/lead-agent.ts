@@ -184,11 +184,14 @@ function extractFacebookPage(html: string): {
   let facebookUrl = '';
   let facebookHandle = '';
 
+  // Unescape JSON-LD slashes (e.g. https:\/\/www.facebook.com\/brand)
+  const normalizedHtml = html.replace(/\\\//g, '/');
+
   // 1. Check explicit numeric Facebook Page ID metadata / deep links
   const metaPageMatch =
-    html.match(/<meta[^>]+property=["']fb:pages["'][^>]+content=["'](\d{6,20})["']/i) ||
-    html.match(/<meta[^>]+content=["'](\d{6,20})["'][^>]+property=["']fb:pages["']/i) ||
-    html.match(/fb:\/\/page\/(\d{6,20})/i);
+    normalizedHtml.match(/<meta[^>]+property=["']fb:pages["'][^>]+content=["'](\d{6,20})["']/i) ||
+    normalizedHtml.match(/<meta[^>]+content=["'](\d{6,20})["'][^>]+property=["']fb:pages["']/i) ||
+    normalizedHtml.match(/fb:\/\/page\/(\d{6,20})/i);
   if (metaPageMatch?.[1]) {
     facebookPageId = metaPageMatch[1];
   }
@@ -196,7 +199,7 @@ function extractFacebookPage(html: string): {
   // 2. Scan all Facebook / fb.com links in the HTML
   const urlRegex = /https?:\/\/(?:www\.|m\.|web\.)?(?:facebook|fb)\.com\/([^\s"'<>\\)]+)/gi;
   let match: RegExpExecArray | null;
-  while ((match = urlRegex.exec(html)) !== null) {
+  while ((match = urlRegex.exec(normalizedHtml)) !== null) {
     const rawPath = match[1].replace(/&amp;/g, '&').replace(/[),.;]+$/, '');
     const [pathOnly, queryString = ''] = rawPath.split('?');
     const segments = pathOnly.split('/').filter(Boolean);
@@ -307,6 +310,58 @@ async function auditWebsite(rawUrl: string) {
       facebookHandle: '',
       facebookPageId: ''
     };
+  }
+
+  // Guard against non-website messaging/social links (e.g. wa.me, facebook.com, instagram.com)
+  // Scraping wa.me would otherwise extract Meta/WhatsApp's own Facebook Page ID!
+  try {
+    const parsedHost = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    if (parsedHost === 'wa.me' || parsedHost.endsWith('whatsapp.com')) {
+      return {
+        siteStatus: 'WhatsApp Only (No Website)',
+        metaPixel: 'NO',
+        googleTag: 'NONE',
+        whatsappWidget: 'YES',
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: ''
+      };
+    }
+    if (parsedHost === 'facebook.com' || parsedHost === 'fb.com' || parsedHost.endsWith('.facebook.com')) {
+      const fbDirect = extractFacebookPage(url);
+      return {
+        siteStatus: 'Facebook Page Only',
+        metaPixel: 'NO',
+        googleTag: 'NONE',
+        whatsappWidget: 'NO',
+        discoveredEmail: '',
+        facebookUrl: fbDirect.facebookUrl || url,
+        facebookHandle: fbDirect.facebookHandle,
+        facebookPageId: fbDirect.facebookPageId
+      };
+    }
+    if (
+      parsedHost === 'instagram.com' ||
+      parsedHost === 'linktr.ee' ||
+      parsedHost === 't.me' ||
+      parsedHost === 'bit.ly' ||
+      parsedHost === 'goo.gl' ||
+      parsedHost === 'maps.google.com'
+    ) {
+      return {
+        siteStatus: 'Social Link Only (No Website)',
+        metaPixel: 'NO',
+        googleTag: 'NONE',
+        whatsappWidget: 'NO',
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: ''
+      };
+    }
+  } catch {
+    // Continue to normal fetch
   }
 
   const controller = new AbortController();
@@ -563,6 +618,122 @@ async function discoverViaGooglePlaces(query: string, niche: string, limit: numb
     }));
 }
 
+function normalizeLeadKey(lead: { website?: string; companyName?: string }): string {
+  if (lead.website) {
+    try {
+      const parsed = new URL(lead.website.startsWith('http') ? lead.website : `https://${lead.website}`);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const genericHosts = new Set([
+        'wa.me',
+        'api.whatsapp.com',
+        'whatsapp.com',
+        'facebook.com',
+        'fb.com',
+        'instagram.com',
+        'linktr.ee',
+        'bit.ly',
+        't.me',
+        'goo.gl',
+        'maps.google.com'
+      ]);
+      if (host && host.includes('.') && !genericHosts.has(host)) {
+        return `host:${host}`;
+      }
+    } catch {
+      // Fallback to company name
+    }
+  }
+  return `name:${(lead.companyName || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+}
+
+type SupabaseLeadRow = {
+  lead_key: string;
+  niche: string;
+  company_name: string;
+  website: string;
+  email: string;
+  phone: string;
+  rating: string;
+  address: string;
+  services: string;
+  site_status: string;
+  meta_pixel: string;
+  google_tag: string;
+  whatsapp_widget: string;
+  facebook_url: string;
+  facebook_handle: string;
+  facebook_page_id: string;
+  meta_ad_search_mode: string;
+  priority: string;
+  recommended_offer: string;
+  pitch_note: string;
+  meta_ad_library_url: string;
+  outreach_status: string;
+  last_contacted_at: string | null;
+  notes: string;
+  discovered_at: string;
+  updated_at: string;
+};
+
+function getSupabaseConfig(): { url: string; key: string } | null {
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !key) return null;
+  return { url, key };
+}
+
+async function supabaseRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) throw new Error('SUPABASE_NOT_CONFIGURED');
+  const resp = await fetch(`${cfg.url}/rest/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: cfg.key,
+      Authorization: `Bearer ${cfg.key}`,
+      'Content-Type': 'application/json',
+      ...(init.headers || {})
+    }
+  });
+  if (!resp.ok) {
+    const errText = await resp.text();
+    throw new Error(`Supabase error (${resp.status}): ${errText.slice(0, 220)}`);
+  }
+  if (resp.status === 204) return [] as unknown as T;
+  const text = await resp.text();
+  return (text ? JSON.parse(text) : []) as T;
+}
+
+function rowToClientLead(r: SupabaseLeadRow) {
+  return {
+    id: r.lead_key,
+    leadKey: r.lead_key,
+    niche: r.niche || 'General',
+    companyName: r.company_name || '',
+    website: r.website || '',
+    email: r.email || '',
+    phone: r.phone || '',
+    rating: r.rating || '',
+    address: r.address || '',
+    services: r.services || '',
+    siteStatus: r.site_status || '',
+    metaPixel: r.meta_pixel || 'UNKNOWN',
+    googleTag: r.google_tag || 'NONE',
+    whatsappWidget: r.whatsapp_widget || 'NO',
+    facebookUrl: r.facebook_url || '',
+    facebookHandle: r.facebook_handle || '',
+    facebookPageId: r.facebook_page_id || '',
+    metaAdSearchMode: (r.meta_ad_search_mode || 'brand_exact') as 'page_id' | 'fb_handle' | 'brand_exact',
+    priority: (r.priority || 'REVIEW') as EnrichedLead['priority'],
+    recommendedOffer: r.recommended_offer || '',
+    pitchNote: r.pitch_note || '',
+    metaAdLibraryUrl: r.meta_ad_library_url || '',
+    outreachStatus: r.outreach_status || 'NEW',
+    lastContactedAt: r.last_contacted_at || undefined,
+    notes: r.notes || '',
+    discoveredAt: r.discovered_at || r.updated_at
+  };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, message: 'Method Not Allowed' });
@@ -573,7 +744,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({
       success: false,
       code: 'PASSWORD_NOT_CONFIGURED',
-      message: 'Set LEAD_AGENT_PASSWORD in Vercel → Settings → Environment Variables to unlock the internal Lead Agent.'
+      message: 'Set LEAD_AGENT_PASSWORD in Vercel -> Settings -> Environment Variables to unlock the internal Lead Agent.'
     });
   }
 
@@ -585,15 +756,146 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const action = clean(body.action, 20);
   const country = clean(body.country, 4).toUpperCase() || 'SG';
+  const supabaseReady = Boolean(getSupabaseConfig());
 
   if (action === 'verify') {
     return res.status(200).json({
       success: true,
-      googlePlacesConfigured: Boolean(process.env.GOOGLE_PLACES_API_KEY)
+      googlePlacesConfigured: Boolean(process.env.GOOGLE_PLACES_API_KEY),
+      supabaseConfigured: supabaseReady
     });
   }
 
   try {
+    if (action === 'list') {
+      if (!supabaseReady) {
+        return res.status(200).json({ success: true, supabaseConfigured: false, leads: [] });
+      }
+      const rows = await supabaseRequest<SupabaseLeadRow[]>('d3_leads?select=*&order=updated_at.desc&limit=1000');
+      return res.status(200).json({
+        success: true,
+        supabaseConfigured: true,
+        leads: rows.map(rowToClientLead)
+      });
+    }
+
+    if (action === 'upsert') {
+      if (!supabaseReady) {
+        return res.status(200).json({ success: true, supabaseConfigured: false, synced: 0 });
+      }
+      const incoming = Array.isArray(body.leads) ? body.leads.slice(0, 100) : [];
+      if (incoming.length === 0) {
+        return res.status(200).json({ success: true, supabaseConfigured: true, synced: 0 });
+      }
+
+      // Deduplicate within incoming batch by normalized lead_key
+      const deduped = new Map<string, Record<string, unknown>>();
+      for (const l of incoming) {
+        const key = normalizeLeadKey(l);
+        if (!key || key === 'name:') continue;
+        if (!deduped.has(key)) deduped.set(key, l);
+      }
+      const keys = [...deduped.keys()];
+
+      // Fetch existing outreach fields from Supabase so we NEVER overwrite contacted status or notes
+      const existingMap = new Map<string, { outreach_status: string; last_contacted_at: string | null; notes: string; discovered_at: string }>();
+      if (keys.length > 0) {
+        const encodedKeys = keys.map((k) => `"${k.replace(/"/g, '')}"`).join(',');
+        const existingRows = await supabaseRequest<SupabaseLeadRow[]>(
+          `d3_leads?select=lead_key,outreach_status,last_contacted_at,notes,discovered_at&lead_key=in.(${encodeURIComponent(encodedKeys)})`
+        );
+        for (const row of existingRows) {
+          existingMap.set(row.lead_key, row);
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      const rowsToUpsert: SupabaseLeadRow[] = [...deduped.entries()].map(([key, l]) => {
+        const existing = existingMap.get(key);
+        const incomingStatus = clean(l.outreachStatus, 30) || 'NEW';
+        const finalStatus = existing && existing.outreach_status && existing.outreach_status !== 'NEW'
+          ? existing.outreach_status
+          : incomingStatus;
+        const finalLastContacted = existing?.last_contacted_at || (l.lastContactedAt ? String(l.lastContactedAt) : null);
+        const finalNotes = existing?.notes || clean(l.notes, 1000);
+
+        return {
+          lead_key: key,
+          niche: clean(l.niche, 80) || 'General',
+          company_name: clean(l.companyName, 160),
+          website: clean(l.website, 400),
+          email: clean(l.email, 160),
+          phone: clean(l.phone, 80),
+          rating: clean(l.rating, 60),
+          address: clean(l.address, 220),
+          services: clean(l.services, 200),
+          site_status: clean(l.siteStatus, 80),
+          meta_pixel: clean(l.metaPixel, 80),
+          google_tag: clean(l.googleTag, 80),
+          whatsapp_widget: clean(l.whatsappWidget, 40),
+          facebook_url: clean(l.facebookUrl, 400),
+          facebook_handle: clean(l.facebookHandle, 120),
+          facebook_page_id: clean(l.facebookPageId, 40),
+          meta_ad_search_mode: clean(l.metaAdSearchMode, 30) || 'brand_exact',
+          priority: clean(l.priority, 40) || 'REVIEW',
+          recommended_offer: clean(l.recommendedOffer, 160),
+          pitch_note: clean(l.pitchNote, 400),
+          meta_ad_library_url: clean(l.metaAdLibraryUrl, 500),
+          outreach_status: finalStatus,
+          last_contacted_at: finalLastContacted,
+          notes: finalNotes,
+          discovered_at: existing?.discovered_at || clean(l.discoveredAt, 60) || nowIso,
+          updated_at: nowIso
+        };
+      });
+
+      await supabaseRequest('d3_leads?on_conflict=lead_key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(rowsToUpsert)
+      });
+
+      return res.status(200).json({ success: true, supabaseConfigured: true, synced: rowsToUpsert.length });
+    }
+
+    if (action === 'update') {
+      if (!supabaseReady) {
+        return res.status(200).json({ success: true, supabaseConfigured: false });
+      }
+      const leadKey = clean(body.leadKey, 250);
+      if (!leadKey) {
+        return res.status(400).json({ success: false, message: 'Missing leadKey.' });
+      }
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (typeof body.outreachStatus === 'string') {
+        patch.outreach_status = clean(body.outreachStatus, 30) || 'NEW';
+        patch.last_contacted_at =
+          patch.outreach_status === 'NEW' ? null : clean(body.lastContactedAt, 60) || new Date().toISOString();
+      }
+      if (typeof body.notes === 'string') {
+        patch.notes = clean(body.notes, 1000);
+      }
+
+      await supabaseRequest(`d3_leads?lead_key=eq.${encodeURIComponent(leadKey)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify(patch)
+      });
+
+      return res.status(200).json({ success: true, supabaseConfigured: true });
+    }
+
+    if (action === 'clear') {
+      if (!supabaseReady) {
+        return res.status(200).json({ success: true, supabaseConfigured: false });
+      }
+      await supabaseRequest('d3_leads?lead_key=neq.__none__', {
+        method: 'DELETE',
+        headers: { Prefer: 'return=minimal' }
+      });
+      return res.status(200).json({ success: true, supabaseConfigured: true });
+    }
+
     if (action === 'discover') {
       const niche = clean(body.niche, 100);
       const location = clean(body.location, 100);
