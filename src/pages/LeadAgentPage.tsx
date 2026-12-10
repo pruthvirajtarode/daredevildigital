@@ -618,8 +618,8 @@ export default function LeadAgentPage() {
     }
   };
 
-  const monthlyCreditLimit = enrichProvider === 'hunter' ? 25 : APOLLO_MONTHLY_FREE_LIMIT;
-  const reminderThreshold = enrichProvider === 'hunter' ? 20 : APOLLO_REMINDER_THRESHOLD;
+  const monthlyCreditLimit = enrichProvider === 'hunter' ? 50 : APOLLO_MONTHLY_FREE_LIMIT;
+  const reminderThreshold = enrichProvider === 'hunter' ? 40 : APOLLO_REMINDER_THRESHOLD;
   const providerLabel = enrichProvider === 'hunter' ? 'Hunter Free' : 'Apollo Free';
 
   const handleEnrichDecisionMaker = async (lead: EnrichedLead) => {
