@@ -93,13 +93,7 @@ export default function Blueprint({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2
           </div>
 
           {/* Right Column: Pricing & Conversion Card */}
-          <motion.div 
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="lg:col-span-5 lg:sticky lg:top-32 self-start"
-          >
+          <div className="lg:col-span-5 lg:sticky lg:top-32 self-start">
             <div className="bg-brand-navy text-brand-offwhite rounded-3xl p-8 lg:p-12 shadow-2xl border border-white/5">
               {/* Header Pricing Breakdown */}
               <div className="mb-6">
@@ -197,7 +191,7 @@ export default function Blueprint({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2
                 * Strategic blueprints delivered within 7 business days from briefing.
               </span>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
