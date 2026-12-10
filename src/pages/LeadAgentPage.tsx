@@ -482,51 +482,48 @@ export default function LeadAgentPage() {
   const mergeLeads = (incoming: EnrichedLead[]) => {
     const nowIso = new Date().toISOString();
     const dedupedIncoming = deduplicateLeads(incoming);
+    const cleanPrev = deduplicateLeads(leads);
+    const existingByKey = new Map<string, EnrichedLead>();
+    for (const item of cleanPrev) {
+      existingByKey.set(normalizeLeadKey(item), item);
+    }
+
     let addedCount = 0;
     let existingCount = 0;
     let alreadyContactedCount = 0;
+    const fresh: EnrichedLead[] = [];
+    const updatedMap = new Map<string, EnrichedLead>(existingByKey);
 
-    setLeads((prev) => {
-      const cleanPrev = deduplicateLeads(prev);
-      const existingByKey = new Map<string, EnrichedLead>();
-      for (const item of cleanPrev) {
-        existingByKey.set(normalizeLeadKey(item), item);
+    for (const item of dedupedIncoming) {
+      const key = normalizeLeadKey(item);
+      const existing = existingByKey.get(key);
+      if (existing) {
+        existingCount++;
+        const status = existing.outreachStatus || 'NEW';
+        if (status !== 'NEW') alreadyContactedCount++;
+        // Preserve outreach status, lastContactedAt, and notes while refreshing latest audit/FB/IG/LI links
+        updatedMap.set(key, {
+          ...item,
+          id: key,
+          outreachStatus: status,
+          lastContactedAt: existing.lastContactedAt,
+          notes: existing.notes,
+          discoveredAt: existing.discoveredAt || nowIso
+        });
+      } else {
+        addedCount++;
+        fresh.push({
+          ...item,
+          id: key,
+          outreachStatus: 'NEW',
+          notes: '',
+          discoveredAt: nowIso
+        });
       }
+    }
 
-      const fresh: EnrichedLead[] = [];
-      const updatedMap = new Map<string, EnrichedLead>(existingByKey);
-
-      for (const item of dedupedIncoming) {
-        const key = normalizeLeadKey(item);
-        const existing = existingByKey.get(key);
-        if (existing) {
-          existingCount++;
-          const status = existing.outreachStatus || 'NEW';
-          if (status !== 'NEW') alreadyContactedCount++;
-          // Preserve outreach status, lastContactedAt, and notes while refreshing latest audit/FB links
-          updatedMap.set(key, {
-            ...item,
-            id: key,
-            outreachStatus: status,
-            lastContactedAt: existing.lastContactedAt,
-            notes: existing.notes,
-            discoveredAt: existing.discoveredAt || nowIso
-          });
-        } else {
-          addedCount++;
-          fresh.push({
-            ...item,
-            id: key,
-            outreachStatus: 'NEW',
-            notes: '',
-            discoveredAt: nowIso
-          });
-        }
-      }
-
-      const refreshedPrev = cleanPrev.map((p) => updatedMap.get(normalizeLeadKey(p)) || p);
-      return [...fresh, ...refreshedPrev];
-    });
+    const refreshedPrev = cleanPrev.map((p) => updatedMap.get(normalizeLeadKey(p)) || p);
+    setLeads([...fresh, ...refreshedPrev]);
 
     if (dedupedIncoming.length > 0) {
       void pushUpsertToSupabase(dedupedIncoming, password);
