@@ -934,7 +934,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       success: true,
       googlePlacesConfigured: Boolean(process.env.GOOGLE_PLACES_API_KEY),
-      supabaseConfigured: supabaseReady
+      supabaseConfigured: supabaseReady,
+      apolloConfigured: Boolean(process.env.APOLLO_API_KEY)
     });
   }
 
@@ -1046,6 +1047,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (typeof body.notes === 'string') {
         patch.notes = clean(body.notes, 1000);
       }
+      if (typeof body.email === 'string' && body.email.trim()) {
+        patch.email = clean(body.email, 160);
+      }
+      if (typeof body.phone === 'string' && body.phone.trim()) {
+        patch.phone = clean(body.phone, 80);
+      }
 
       await supabaseRequest(`d3_leads?lead_key=eq.${encodeURIComponent(leadKey)}`, {
         method: 'PATCH',
@@ -1054,6 +1061,151 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
 
       return res.status(200).json({ success: true, supabaseConfigured: true });
+    }
+
+    if (action === 'enrich') {
+      const apolloKey = (process.env.APOLLO_API_KEY || '').trim();
+      if (!apolloKey) {
+        return res.status(400).json({
+          success: false,
+          code: 'APOLLO_API_KEY_MISSING',
+          message: 'Apollo.io Free API key is not added in Vercel yet. Add APOLLO_API_KEY in Vercel Environment Variables to unlock 100 free decision-maker enrichments/month.'
+        });
+      }
+
+      const rawWebsite = clean(body.website, 300);
+      const companyName = clean(body.companyName, 160);
+      let domain = '';
+      if (rawWebsite) {
+        try {
+          const parsed = new URL(rawWebsite.startsWith('http') ? rawWebsite : `https://${rawWebsite}`);
+          domain = parsed.hostname.toLowerCase().replace(/^www\./, '');
+        } catch {
+          domain = '';
+        }
+      }
+
+      if (!domain && !companyName) {
+        return res.status(400).json({ success: false, message: 'Website domain or company name is required to enrich.' });
+      }
+
+      const searchPayload: Record<string, unknown> = {
+        page: 1,
+        per_page: 5,
+        person_titles: [
+          'Founder',
+          'Co-Founder',
+          'Owner',
+          'Managing Director',
+          'Director',
+          'CEO',
+          'Marketing Director',
+          'Marketing Manager',
+          'Head of Marketing',
+          'General Manager'
+        ]
+      };
+      if (domain) {
+        searchPayload.q_organization_domains = domain;
+      } else {
+        searchPayload.q_organization_name = companyName;
+      }
+
+      const apolloResp = await fetch('https://api.apollo.io/v1/mixed_people/search', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
+          'X-Api-Key': apolloKey
+        },
+        body: JSON.stringify(searchPayload)
+      });
+
+      if (!apolloResp.ok) {
+        const errText = await apolloResp.text();
+        return res.status(apolloResp.status).json({
+          success: false,
+          message: `Apollo API error (${apolloResp.status}): ${errText.slice(0, 180)}`
+        });
+      }
+
+      const apolloData = (await apolloResp.json()) as {
+        people?: Array<{
+          id?: string;
+          first_name?: string;
+          last_name?: string;
+          name?: string;
+          title?: string;
+          email?: string;
+          linkedin_url?: string;
+          phone_numbers?: Array<{ sanitized_number?: string; raw_number?: string }>;
+        }>;
+      };
+
+      const people = apolloData.people || [];
+      const best = people.find((p) => p.email && !p.email.includes('email_not_unlocked')) || people[0];
+
+      if (!best) {
+        return res.status(200).json({
+          success: true,
+          found: false,
+          message: 'No decision maker found in Apollo for this domain (0 credits used).'
+        });
+      }
+
+      let personalEmail = best.email && !best.email.includes('email_not_unlocked') ? best.email : '';
+      let linkedinUrl = best.linkedin_url || '';
+      let directPhone = best.phone_numbers?.[0]?.sanitized_number || best.phone_numbers?.[0]?.raw_number || '';
+      const decisionMakerName = best.name || [best.first_name, best.last_name].filter(Boolean).join(' ');
+      const decisionMakerTitle = best.title || 'Decision Maker';
+
+      // If search returned a locked email, unlock via /v1/people/match (uses 1 credit)
+      if (!personalEmail && (best.id || (best.first_name && domain))) {
+        const matchResp = await fetch('https://api.apollo.io/v1/people/match', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-cache',
+            'X-Api-Key': apolloKey
+          },
+          body: JSON.stringify({
+            id: best.id,
+            first_name: best.first_name,
+            last_name: best.last_name,
+            domain,
+            organization_name: companyName,
+            reveal_personal_emails: false
+          })
+        });
+        if (matchResp.ok) {
+          const matchData = (await matchResp.json()) as {
+            person?: {
+              email?: string;
+              linkedin_url?: string;
+              phone_numbers?: Array<{ sanitized_number?: string; raw_number?: string }>;
+            };
+          };
+          if (matchData.person?.email) personalEmail = matchData.person.email;
+          if (matchData.person?.linkedin_url) linkedinUrl = matchData.person.linkedin_url;
+          if (!directPhone && matchData.person?.phone_numbers?.[0]) {
+            directPhone =
+              matchData.person.phone_numbers[0].sanitized_number ||
+              matchData.person.phone_numbers[0].raw_number ||
+              '';
+          }
+        }
+      }
+
+      return res.status(200).json({
+        success: true,
+        found: true,
+        creditUsed: Boolean(personalEmail),
+        decisionMakerName,
+        decisionMakerTitle,
+        personalEmail,
+        linkedinUrl,
+        directPhone
+      });
     }
 
     if (action === 'clear') {

@@ -14,19 +14,49 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  Cloud
+  Cloud,
+  LayoutGrid,
+  List,
+  UserCheck,
+  GripVertical
 } from 'lucide-react';
 import Logo from '../components/ui/Logo';
 
 type OutreachStatus =
+  | 'LEAD_LANDED'
+  | 'REPLIED'
+  | 'CALLED_NO_ANSWER'
+  | 'STRATEGY_CALL_BOOKED'
+  | 'STRATEGY_CALL_SET'
+  | 'CLOSING_NURTURE'
+  | 'DEPOSIT_SENT'
+  | 'PAID'
+  | 'ONBOARDING_BOOKED'
+  | 'ONBOARDING_COMPLETE'
+  | 'NO_SHOW'
+  | 'LOST'
+  // Legacy aliases kept for backward compatibility with existing Supabase rows
   | 'NEW'
   | 'CALLED'
   | 'EMAILED'
   | 'WHATSAPP'
   | 'FOLLOW_UP'
-  | 'REPLIED'
   | 'WON'
   | 'NOT_INTERESTED';
+
+type PipelineStage =
+  | 'LEAD_LANDED'
+  | 'REPLIED'
+  | 'CALLED_NO_ANSWER'
+  | 'STRATEGY_CALL_BOOKED'
+  | 'STRATEGY_CALL_SET'
+  | 'CLOSING_NURTURE'
+  | 'DEPOSIT_SENT'
+  | 'PAID'
+  | 'ONBOARDING_BOOKED'
+  | 'ONBOARDING_COMPLETE'
+  | 'NO_SHOW'
+  | 'LOST';
 
 type EnrichedLead = {
   id: string;
@@ -59,16 +89,42 @@ type EnrichedLead = {
   discoveredAt?: string;
 };
 
-const OUTREACH_OPTIONS: Array<{ value: OutreachStatus; label: string; style: string }> = [
-  { value: 'NEW', label: 'New (Not Contacted)', style: 'bg-brand-offwhite text-brand-charcoal/80 border-brand-charcoal/20' },
-  { value: 'CALLED', label: 'Called', style: 'bg-blue-50 text-blue-800 border-blue-200' },
-  { value: 'EMAILED', label: 'Emailed', style: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  { value: 'WHATSAPP', label: 'WhatsApp Sent', style: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  { value: 'FOLLOW_UP', label: 'Follow-Up Needed', style: 'bg-amber-50 text-amber-800 border-amber-300' },
-  { value: 'REPLIED', label: 'Replied / In Talk', style: 'bg-purple-50 text-purple-800 border-purple-200' },
-  { value: 'WON', label: 'Client Won', style: 'bg-brand-yellow text-brand-navy border-brand-navy/20' },
-  { value: 'NOT_INTERESTED', label: 'Not Interested', style: 'bg-brand-charcoal/10 text-brand-charcoal/55 border-brand-charcoal/15' }
+const OUTREACH_OPTIONS: Array<{ value: PipelineStage; label: string; style: string; accent: string }> = [
+  { value: 'LEAD_LANDED', label: 'Lead Landed', style: 'bg-brand-offwhite text-brand-navy border-brand-charcoal/20', accent: 'border-t-brand-navy' },
+  { value: 'REPLIED', label: 'Replied', style: 'bg-purple-50 text-purple-800 border-purple-200', accent: 'border-t-purple-600' },
+  { value: 'CALLED_NO_ANSWER', label: 'Called NO ANSWER', style: 'bg-blue-50 text-blue-800 border-blue-200', accent: 'border-t-blue-500' },
+  { value: 'STRATEGY_CALL_BOOKED', label: 'Strategy Call Booked', style: 'bg-sky-50 text-sky-800 border-sky-200', accent: 'border-t-sky-600' },
+  { value: 'STRATEGY_CALL_SET', label: 'Strategy Call Set', style: 'bg-indigo-50 text-indigo-800 border-indigo-200', accent: 'border-t-indigo-600' },
+  { value: 'CLOSING_NURTURE', label: 'Closing Nurture', style: 'bg-amber-50 text-amber-800 border-amber-300', accent: 'border-t-amber-500' },
+  { value: 'DEPOSIT_SENT', label: 'Deposit Sent', style: 'bg-teal-50 text-teal-800 border-teal-200', accent: 'border-t-teal-600' },
+  { value: 'PAID', label: 'Paid', style: 'bg-emerald-50 text-emerald-800 border-emerald-300', accent: 'border-t-emerald-600' },
+  { value: 'ONBOARDING_BOOKED', label: 'Onboarding Booked', style: 'bg-lime-50 text-lime-800 border-lime-300', accent: 'border-t-lime-600' },
+  { value: 'ONBOARDING_COMPLETE', label: 'Onboarding Complete', style: 'bg-brand-yellow text-brand-navy border-brand-navy/20', accent: 'border-t-brand-yellow' },
+  { value: 'NO_SHOW', label: 'Call Canceled / No Show', style: 'bg-orange-50 text-orange-800 border-orange-200', accent: 'border-t-orange-500' },
+  { value: 'LOST', label: 'Lost (Not Ready)', style: 'bg-brand-charcoal/10 text-brand-charcoal/65 border-brand-charcoal/15', accent: 'border-t-brand-charcoal/40' }
 ];
+
+function normalizeStage(status?: OutreachStatus): PipelineStage {
+  if (!status || status === 'NEW' || status === 'LEAD_LANDED') return 'LEAD_LANDED';
+  if (status === 'CALLED' || status === 'EMAILED' || status === 'WHATSAPP' || status === 'CALLED_NO_ANSWER') {
+    return 'CALLED_NO_ANSWER';
+  }
+  if (status === 'FOLLOW_UP' || status === 'CLOSING_NURTURE') return 'CLOSING_NURTURE';
+  if (status === 'WON' || status === 'PAID') return 'PAID';
+  if (status === 'NOT_INTERESTED' || status === 'LOST') return 'LOST';
+  const valid = OUTREACH_OPTIONS.find((o) => o.value === status);
+  return valid ? valid.value : 'LEAD_LANDED';
+}
+
+function estimateLeadValue(lead: EnrichedLead): number {
+  if (lead.priority === 'HOT (AUDIT)') return 799;
+  if (lead.priority === 'HOT (CATALYST)' || lead.priority === 'WARM (CATALYST)') return 699;
+  return 0;
+}
+
+const APOLLO_MONTHLY_FREE_LIMIT = 100;
+const APOLLO_REMINDER_THRESHOLD = 80;
+const getApolloStorageKey = () => `d3_apollo_credits_${new Date().toISOString().slice(0, 7)}`;
 
 const GENERIC_NON_WEBSITE_HOSTS = new Set([
   'wa.me',
@@ -265,6 +321,18 @@ export default function LeadAgentPage() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [googlePlacesConfigured, setGooglePlacesConfigured] = useState<boolean | null>(null);
   const [supabaseConfigured, setSupabaseConfigured] = useState<boolean>(false);
+  const [apolloConfigured, setApolloConfigured] = useState<boolean>(false);
+  const [apolloCreditsUsed, setApolloCreditsUsed] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem(getApolloStorageKey()) || '0') || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [enrichingId, setEnrichingId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
+  const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<PipelineStage | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -437,6 +505,7 @@ export default function LeadAgentPage() {
       setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
       const hasSupabase = Boolean(data.supabaseConfigured);
       setSupabaseConfigured(hasSupabase);
+      setApolloConfigured(Boolean(data.apolloConfigured));
       setIsUnlocked(true);
       if (!data.googlePlacesConfigured) {
         setActiveTab('audit');
@@ -483,13 +552,13 @@ export default function LeadAgentPage() {
       const existing = existingByKey.get(key);
       if (existing) {
         existingCount++;
-        const status = existing.outreachStatus || 'NEW';
-        if (status !== 'NEW') alreadyContactedCount++;
-        // Preserve outreach status, lastContactedAt, and notes while refreshing latest audit/FB/IG/LI links
+        const stage = normalizeStage(existing.outreachStatus);
+        if (stage !== 'LEAD_LANDED') alreadyContactedCount++;
+        // Preserve outreach stage, lastContactedAt, and notes while refreshing latest audit/FB/IG/LI links
         updatedMap.set(key, {
           ...item,
           id: key,
-          outreachStatus: status,
+          outreachStatus: stage,
           lastContactedAt: existing.lastContactedAt,
           notes: existing.notes,
           discoveredAt: existing.discoveredAt || nowIso
@@ -499,7 +568,7 @@ export default function LeadAgentPage() {
         fresh.push({
           ...item,
           id: key,
-          outreachStatus: 'NEW',
+          outreachStatus: 'LEAD_LANDED',
           notes: '',
           discoveredAt: nowIso
         });
@@ -518,9 +587,9 @@ export default function LeadAgentPage() {
     return { addedCount, existingCount, alreadyContactedCount };
   };
 
-  const updateLeadOutreach = (id: string, status: OutreachStatus) => {
+  const updateLeadOutreach = (id: string, status: PipelineStage) => {
     const nowIso = new Date().toISOString();
-    const lastContactedAt = status === 'NEW' ? undefined : nowIso;
+    const lastContactedAt = status === 'LEAD_LANDED' ? undefined : nowIso;
     setLeads((prev) =>
       prev.map((l) =>
         l.id === id
@@ -544,6 +613,97 @@ export default function LeadAgentPage() {
           lastContactedAt: lastContactedAt || null
         })
       }).catch(() => {});
+    }
+  };
+
+  const handleEnrichDecisionMaker = async (lead: EnrichedLead) => {
+    if (apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT) {
+      setRunError(
+        `Monthly Apollo free limit (${APOLLO_MONTHLY_FREE_LIMIT}/100) reached. Staying $0 until credits reset next month!`
+      );
+      return;
+    }
+
+    setEnrichingId(lead.id);
+    setRunError('');
+    try {
+      const resp = await fetch('/api/lead-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'enrich',
+          password,
+          website: lead.website,
+          companyName: lead.companyName
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setRunError(data.message || 'Could not enrich decision maker right now.');
+        return;
+      }
+
+      if (!data.found) {
+        setRunStatus(`${lead.companyName}: ${data.message}`);
+        return;
+      }
+
+      if (data.creditUsed) {
+        const nextCount = apolloCreditsUsed + 1;
+        setApolloCreditsUsed(nextCount);
+        try {
+          localStorage.setItem(getApolloStorageKey(), String(nextCount));
+        } catch {
+          // Ignore storage error
+        }
+      }
+
+      const dmTag = `DM: ${data.decisionMakerName} (${data.decisionMakerTitle})`;
+      const nextNotes = lead.notes?.includes(dmTag)
+        ? lead.notes
+        : [dmTag, lead.notes].filter(Boolean).join(' | ');
+      const nextEmail = data.personalEmail || lead.email;
+      const nextPhone = data.directPhone || lead.phone;
+      const nextLinkedin = data.linkedinUrl || lead.linkedinUrl;
+
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === lead.id
+            ? {
+                ...l,
+                email: nextEmail,
+                phone: nextPhone,
+                linkedinUrl: nextLinkedin,
+                notes: nextNotes
+              }
+            : l
+        )
+      );
+
+      if (supabaseConfigured && password) {
+        void fetch('/api/lead-agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update',
+            password,
+            leadKey: lead.id,
+            email: nextEmail,
+            phone: nextPhone,
+            notes: nextNotes
+          })
+        }).catch(() => {});
+      }
+
+      setRunStatus(
+        `Enriched ${lead.companyName}: ${data.decisionMakerName} (${data.decisionMakerTitle})${
+          data.personalEmail ? ` -> ${data.personalEmail}` : ' (no direct email unlocked)'
+        }`
+      );
+    } catch {
+      setRunError('Network error while enriching via Apollo.');
+    } finally {
+      setEnrichingId(null);
     }
   };
 
@@ -709,11 +869,22 @@ export default function LeadAgentPage() {
     return leads.filter((l) => {
       if (latestSet && !latestSet.has(normalizeLeadKey(l))) return false;
       if (priorityFilter !== 'ALL' && l.priority !== priorityFilter) return false;
-      const status = l.outreachStatus || 'NEW';
-      if (outreachFilter === 'NEW' && status !== 'NEW') return false;
-      if (outreachFilter === 'CONTACTED' && status === 'NEW') return false;
-      if (outreachFilter === 'FOLLOW_UP' && status !== 'FOLLOW_UP') return false;
-      if (outreachFilter === 'REPLIED_WON' && status !== 'REPLIED' && status !== 'WON') return false;
+      const stage = normalizeStage(l.outreachStatus);
+      if (outreachFilter === 'NEW' && stage !== 'LEAD_LANDED') return false;
+      if (outreachFilter === 'CONTACTED' && stage === 'LEAD_LANDED') return false;
+      if (outreachFilter === 'FOLLOW_UP' && stage !== 'CLOSING_NURTURE' && stage !== 'CALLED_NO_ANSWER') return false;
+      if (
+        outreachFilter === 'REPLIED_WON' &&
+        stage !== 'REPLIED' &&
+        stage !== 'STRATEGY_CALL_BOOKED' &&
+        stage !== 'STRATEGY_CALL_SET' &&
+        stage !== 'DEPOSIT_SENT' &&
+        stage !== 'PAID' &&
+        stage !== 'ONBOARDING_BOOKED' &&
+        stage !== 'ONBOARDING_COMPLETE'
+      ) {
+        return false;
+      }
       if (countryFilter !== 'ALL' && detectLeadCountry(l) !== countryFilter) return false;
       if (locationFilter.trim()) {
         const loc = locationFilter.trim().toLowerCase();
@@ -737,7 +908,7 @@ export default function LeadAgentPage() {
   }, [leads, priorityFilter, outreachFilter, countryFilter, locationFilter, searchTerm, showLatestOnly, latestBatchKeys]);
 
   const stats = useMemo(() => {
-    const contacted = leads.filter((l) => (l.outreachStatus || 'NEW') !== 'NEW').length;
+    const contacted = leads.filter((l) => normalizeStage(l.outreachStatus) !== 'LEAD_LANDED').length;
     return {
       total: leads.length,
       contacted,
@@ -945,6 +1116,25 @@ export default function LeadAgentPage() {
                 <Cloud className="w-3.5 h-3.5" /> Local Browser Only
               </span>
             )}
+            <span
+              title={
+                apolloConfigured
+                  ? `Apollo.io Free Tier: ${apolloCreditsUsed} of ${APOLLO_MONTHLY_FREE_LIMIT} monthly email credits used`
+                  : 'Add APOLLO_API_KEY in Vercel to unlock 100 free decision-maker enrichments/month'
+              }
+              className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border ${
+                !apolloConfigured
+                  ? 'bg-white/5 text-brand-offwhite/65 border-white/15'
+                  : apolloCreditsUsed >= APOLLO_REMINDER_THRESHOLD
+                    ? 'bg-brand-yellow/20 text-brand-yellow border-brand-yellow/50'
+                    : 'bg-[#22C55E]/15 text-[#4ADE80] border-[#22C55E]/30'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              {apolloConfigured
+                ? `Apollo Free: ${apolloCreditsUsed}/${APOLLO_MONTHLY_FREE_LIMIT}`
+                : 'Apollo Key Not Set'}
+            </span>
             <button
               type="button"
               onClick={handleSignOut}
@@ -1277,6 +1467,32 @@ export default function LeadAgentPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                {/* GHL-style Board / List View Switcher */}
+                <div className="inline-flex items-center rounded-full border border-brand-charcoal/15 bg-brand-offwhite p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('board')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      viewMode === 'board'
+                        ? 'bg-brand-navy text-brand-yellow shadow-xs'
+                        : 'text-brand-charcoal/70 hover:text-brand-navy'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" /> Board
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      viewMode === 'list'
+                        ? 'bg-brand-navy text-brand-yellow shadow-xs'
+                        : 'text-brand-charcoal/70 hover:text-brand-navy'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" /> Table
+                  </button>
+                </div>
+
                 <div className="relative flex-1 sm:flex-none">
                   <Search className="w-3.5 h-3.5 text-brand-charcoal/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -1284,7 +1500,7 @@ export default function LeadAgentPage() {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Filter company, niche, notes..."
-                    className="w-full sm:w-56 rounded-full border border-brand-charcoal/15 bg-brand-offwhite/60 pl-9 pr-4 py-1.5 text-xs focus:border-brand-navy focus:outline-none"
+                    className="w-full sm:w-52 rounded-full border border-brand-charcoal/15 bg-brand-offwhite/60 pl-9 pr-4 py-1.5 text-xs focus:border-brand-navy focus:outline-none"
                   />
                 </div>
 
@@ -1405,6 +1621,17 @@ export default function LeadAgentPage() {
                 <strong className="text-brand-charcoal/70">REVIEW</strong> = Site blocked scan or no website
               </span>
             </div>
+            {/* Apollo Monthly Free-Credit Reminder */}
+            {apolloConfigured && apolloCreditsUsed >= APOLLO_REMINDER_THRESHOLD && (
+              <div className="flex items-center gap-2.5 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  {apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT
+                    ? `Apollo Free Tier limit reached (${apolloCreditsUsed}/${APOLLO_MONTHLY_FREE_LIMIT} credits this month). Enrich is paused so you stay $0 until the 1st of next month.`
+                    : `Apollo Free Credit Reminder: ${apolloCreditsUsed}/${APOLLO_MONTHLY_FREE_LIMIT} credits used this month (${APOLLO_MONTHLY_FREE_LIMIT - apolloCreditsUsed} left). Stick to top HOT leads to stay free!`}
+                </span>
+              </div>
+            )}
           </div>
 
           {filteredLeads.length === 0 ? (
@@ -1415,24 +1642,247 @@ export default function LeadAgentPage() {
                 Run a niche search above or switch filters to view your saved outreach pipeline.
               </p>
             </div>
+          ) : viewMode === 'board' ? (
+            /* GoHighLevel-Style Opportunities Kanban Pipeline Board */
+            <div className="p-4 sm:p-5 bg-brand-offwhite/60 overflow-x-auto">
+              <div className="flex items-start gap-4 min-w-max pb-3">
+                {OUTREACH_OPTIONS.map((stage) => {
+                  const stageLeads = filteredLeads.filter((l) => normalizeStage(l.outreachStatus) === stage.value);
+                  const stageValue = stageLeads.reduce((sum, l) => sum + estimateLeadValue(l), 0);
+                  const isDropTarget = dragOverStage === stage.value;
+
+                  return (
+                    <div
+                      key={stage.value}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverStage !== stage.value) setDragOverStage(stage.value);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverStage === stage.value) setDragOverStage(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const droppedId = e.dataTransfer.getData('text/plain') || draggedLeadId;
+                        if (droppedId) {
+                          updateLeadOutreach(droppedId, stage.value);
+                        }
+                        setDraggedLeadId(null);
+                        setDragOverStage(null);
+                      }}
+                      className={`w-[300px] shrink-0 rounded-2xl border-t-4 border bg-brand-purewhite/90 flex flex-col transition-all ${stage.accent} ${
+                        isDropTarget
+                          ? 'border-brand-yellow ring-2 ring-brand-yellow/60 bg-brand-yellow/5'
+                          : 'border-brand-charcoal/10'
+                      }`}
+                    >
+                      {/* Stage Column Header */}
+                      <div className="p-3.5 border-b border-brand-charcoal/10 bg-brand-purewhite rounded-t-xl">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-display font-bold text-sm text-brand-navy truncate">
+                            {stage.label}
+                          </h3>
+                          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-navy/5 text-brand-navy">
+                            {stageLeads.length}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between mt-1 font-mono text-[10px] text-brand-charcoal/55">
+                          <span>
+                            {stageLeads.length} {stageLeads.length === 1 ? 'opportunity' : 'opportunities'}
+                          </span>
+                          <span className="font-bold text-brand-navy">
+                            S${stageValue.toLocaleString('en-SG')}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Stage Cards */}
+                      <div className="p-2.5 space-y-2.5 max-h-[68vh] overflow-y-auto min-h-[140px]">
+                        {stageLeads.length === 0 ? (
+                          <div className="border-2 border-dashed border-brand-charcoal/10 rounded-xl p-5 text-center text-[11px] text-brand-charcoal/40">
+                            Drag a company card here
+                          </div>
+                        ) : (
+                          stageLeads.map((lead) => {
+                            const isEnriching = enrichingId === lead.id;
+                            return (
+                              <div
+                                key={lead.id}
+                                draggable
+                                onDragStart={(e) => {
+                                  setDraggedLeadId(lead.id);
+                                  e.dataTransfer.setData('text/plain', lead.id);
+                                  e.dataTransfer.effectAllowed = 'move';
+                                }}
+                                onDragEnd={() => {
+                                  setDraggedLeadId(null);
+                                  setDragOverStage(null);
+                                }}
+                                className={`rounded-xl border border-brand-charcoal/12 bg-brand-purewhite p-3 shadow-xs hover:shadow-md transition-all cursor-grab active:cursor-grabbing ${
+                                  draggedLeadId === lead.id ? 'opacity-50 scale-[0.98]' : ''
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-brand-navy text-xs leading-snug break-words">
+                                      {lead.companyName}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                      <span
+                                        className={`font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                          lead.priority === 'HOT (AUDIT)'
+                                            ? 'bg-brand-yellow text-brand-navy'
+                                            : lead.priority === 'HOT (CATALYST)'
+                                              ? 'bg-brand-burgundy/10 text-brand-burgundy'
+                                              : lead.priority === 'WARM (CATALYST)'
+                                                ? 'bg-brand-navy/10 text-brand-navy'
+                                                : 'bg-brand-charcoal/10 text-brand-charcoal/65'
+                                        }`}
+                                      >
+                                        {lead.priority}
+                                      </span>
+                                      <span className="font-mono text-[9px] font-bold uppercase bg-brand-yellow/25 text-brand-navy px-1.5 py-0.5 rounded">
+                                        {detectLeadCountry(lead)}
+                                      </span>
+                                      <span className="font-mono text-[9px] uppercase bg-brand-navy/5 text-brand-navy px-1.5 py-0.5 rounded truncate max-w-[110px]">
+                                        {lead.niche}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <GripVertical className="w-3.5 h-3.5 text-brand-charcoal/30 shrink-0 mt-0.5" />
+                                </div>
+
+                                {/* Contact & Website */}
+                                <div className="mt-2.5 space-y-1 text-[11px] border-t border-brand-charcoal/5 pt-2">
+                                  {lead.website && (
+                                    <a
+                                      href={lead.website}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 font-mono text-[10px] text-brand-burgundy hover:underline break-all"
+                                    >
+                                      {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '').slice(0, 34)}
+                                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                    </a>
+                                  )}
+                                  <div className="font-mono text-[10px] text-brand-navy break-all">
+                                    {lead.email}
+                                  </div>
+                                  {lead.phone && (
+                                    <div className="font-mono text-[10px] text-brand-charcoal/70">{lead.phone}</div>
+                                  )}
+                                  <div className="flex items-center justify-between font-mono text-[10px] text-brand-charcoal/60 pt-0.5">
+                                    <span>Pixel: <strong className={lead.metaPixel.startsWith('YES') ? 'text-[#16A34A]' : 'text-brand-burgundy'}>{lead.metaPixel.startsWith('YES') ? 'YES' : lead.metaPixel}</strong></span>
+                                    <span className="font-bold text-brand-navy">
+                                      {estimateLeadValue(lead) > 0 ? `S$${estimateLeadValue(lead)}` : 'Review'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Quick Stage Move (great for mobile) + Notes */}
+                                <div className="mt-2.5 space-y-1.5">
+                                  <select
+                                    value={normalizeStage(lead.outreachStatus)}
+                                    onChange={(e) => updateLeadOutreach(lead.id, e.target.value as PipelineStage)}
+                                    aria-label={`Move ${lead.companyName} to stage`}
+                                    className="w-full rounded-lg border border-brand-charcoal/15 bg-brand-offwhite/60 px-2 py-1 font-mono text-[10px] font-bold text-brand-navy cursor-pointer focus:border-brand-navy focus:outline-none"
+                                  >
+                                    {OUTREACH_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        Stage: {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    type="text"
+                                    value={lead.notes || ''}
+                                    onChange={(e) => updateLeadNotes(lead.id, e.target.value)}
+                                    placeholder="Add call / email note..."
+                                    className="w-full rounded-lg border border-brand-charcoal/15 bg-white px-2 py-1 text-[10px] text-brand-charcoal placeholder:text-brand-charcoal/40 focus:border-brand-navy focus:outline-none"
+                                  />
+                                </div>
+
+                                {/* Quick Action Row: Verified Socials + Meta Ads + Apollo Enrich */}
+                                <div className="mt-2.5 pt-2 border-t border-brand-charcoal/5 flex flex-wrap items-center justify-between gap-1.5">
+                                  <div className="flex items-center gap-1">
+                                    {lead.facebookUrl && (
+                                      <a
+                                        href={lead.facebookUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="rounded-full bg-[#1877F2]/10 text-[#1877F2] px-2 py-0.5 font-mono text-[9px] font-bold hover:bg-[#1877F2] hover:text-white transition-colors"
+                                      >
+                                        FB
+                                      </a>
+                                    )}
+                                    {lead.instagramUrl && (
+                                      <a
+                                        href={lead.instagramUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="rounded-full bg-[#E1306C]/10 text-[#E1306C] px-2 py-0.5 font-mono text-[9px] font-bold hover:bg-[#E1306C] hover:text-white transition-colors"
+                                      >
+                                        IG
+                                      </a>
+                                    )}
+                                    {lead.linkedinUrl && (
+                                      <a
+                                        href={lead.linkedinUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="rounded-full bg-[#0A66C2]/10 text-[#0A66C2] px-2 py-0.5 font-mono text-[9px] font-bold hover:bg-[#0A66C2] hover:text-white transition-colors"
+                                      >
+                                        LI
+                                      </a>
+                                    )}
+                                    <a
+                                      href={lead.metaAdLibraryUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy px-2 py-0.5 font-mono text-[9px] font-bold transition-colors"
+                                    >
+                                      Ads ↗
+                                    </a>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={isEnriching || apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT}
+                                    onClick={() => handleEnrichDecisionMaker(lead)}
+                                    title="Use 1 free Apollo credit to find Founder/Director personal email & LinkedIn"
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-700 hover:text-white px-2 py-0.5 font-mono text-[9px] font-bold uppercase transition-colors cursor-pointer disabled:opacity-45"
+                                  >
+                                    <UserCheck className="w-2.5 h-2.5" />
+                                    {isEnriching ? '...' : 'Enrich DM'}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-brand-offwhite border-b border-brand-charcoal/10 font-mono text-[10px] font-bold uppercase tracking-wider text-brand-navy">
                     <th className="py-3.5 px-4">Company &amp; Niche</th>
-                    <th className="py-3.5 px-4">Outreach Tracker</th>
+                    <th className="py-3.5 px-4">Opportunity Stage</th>
                     <th className="py-3.5 px-4">Priority</th>
                     <th className="py-3.5 px-4">Meta Pixel / Tags</th>
                     <th className="py-3.5 px-4">Contact</th>
                     <th className="py-3.5 px-4">Recommended Pitch</th>
-                    <th className="py-3.5 px-4 text-right">Socials &amp; Meta Ads</th>
+                    <th className="py-3.5 px-4 text-right">Socials &amp; Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-charcoal/10 text-xs">
                   {filteredLeads.map((lead) => {
-                    const status = lead.outreachStatus || 'NEW';
-                    const isContacted = status !== 'NEW';
+                    const status = normalizeStage(lead.outreachStatus);
+                    const isContacted = status !== 'LEAD_LANDED';
                     const statusMeta = OUTREACH_OPTIONS.find((o) => o.value === status) || OUTREACH_OPTIONS[0];
                     const adModeLabel =
                       lead.metaAdSearchMode === 'page_id'
@@ -1489,7 +1939,7 @@ export default function LeadAgentPage() {
                         <td className="py-3.5 px-4 align-top min-w-[195px] space-y-1.5">
                           <select
                             value={status}
-                            onChange={(e) => updateLeadOutreach(lead.id, e.target.value as OutreachStatus)}
+                            onChange={(e) => updateLeadOutreach(lead.id, e.target.value as PipelineStage)}
                             aria-label={`Outreach status for ${lead.companyName}`}
                             className={`w-full rounded-lg border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-navy/20 ${statusMeta.style}`}
                           >
@@ -1615,6 +2065,16 @@ export default function LeadAgentPage() {
                             >
                               Meta Ads <ExternalLink className="w-3 h-3" />
                             </a>
+                            <button
+                              type="button"
+                              disabled={enrichingId === lead.id || apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT}
+                              onClick={() => handleEnrichDecisionMaker(lead)}
+                              title="Use 1 free Apollo credit to find Founder/Director personal email & LinkedIn"
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-700 hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-45"
+                            >
+                              <UserCheck className="w-3 h-3" />
+                              {enrichingId === lead.id ? 'Enriching...' : 'Enrich DM'}
+                            </button>
                             <span className="font-mono text-[9px] text-brand-charcoal/45">
                               {adModeLabel}
                             </span>
