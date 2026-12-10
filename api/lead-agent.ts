@@ -435,8 +435,37 @@ async function auditWebsite(rawUrl: string) {
         facebookPageId: fbDirect.facebookPageId
       };
     }
+    if (parsedHost === 'instagram.com') {
+      const igDirect = extractInstagramAndLinkedIn(url);
+      return {
+        siteStatus: 'Instagram Page Only',
+        metaPixel: 'NO',
+        googleTag: 'NONE',
+        whatsappWidget: 'NO',
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: '',
+        instagramUrl: igDirect.instagramUrl || url,
+        linkedinUrl: ''
+      };
+    }
+    if (parsedHost === 'linkedin.com' || parsedHost.endsWith('.linkedin.com')) {
+      const liDirect = extractInstagramAndLinkedIn(url);
+      return {
+        siteStatus: 'LinkedIn Page Only',
+        metaPixel: 'NO',
+        googleTag: 'NONE',
+        whatsappWidget: 'NO',
+        discoveredEmail: '',
+        facebookUrl: '',
+        facebookHandle: '',
+        facebookPageId: '',
+        instagramUrl: '',
+        linkedinUrl: liDirect.linkedinUrl || url
+      };
+    }
     if (
-      parsedHost === 'instagram.com' ||
       parsedHost === 'linktr.ee' ||
       parsedHost === 't.me' ||
       parsedHost === 'bit.ly' ||

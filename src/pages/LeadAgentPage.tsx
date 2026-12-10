@@ -114,24 +114,6 @@ function deduplicateLeads(items: EnrichedLead[]): EnrichedLead[] {
   return [...seen.values()];
 }
 
-function cleanBrandName(companyName: string): string {
-  const base = companyName
-    .split(/\s+[-–|:]\s+/)[0]
-    .replace(/\b(pte\.?\s*ltd\.?|private\s+limited|sdn\.?\s*bhd\.?|ltd\.?|llc|inc\.?|corp\.?|co\.?)\b/gi, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  return base.length >= 2 ? base : companyName.trim();
-}
-
-function buildFindFbUrl(companyName: string): string {
-  return `https://www.facebook.com/search/pages/?q=${encodeURIComponent(cleanBrandName(companyName))}`;
-}
-
-function buildDecisionMakersUrl(companyName: string): string {
-  const q = `site:linkedin.com/in ("Founder" OR "Director" OR "Owner" OR "Marketing") "${cleanBrandName(companyName)}"`;
-  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-}
-
 const COUNTRY_LABELS: Record<string, string> = {
   SG: 'Singapore (SG)',
   MY: 'Malaysia (MY)',
@@ -1588,68 +1570,43 @@ export default function LeadAgentPage() {
 
                         <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
                           <div className="flex flex-col items-end gap-1.5">
-                            <div className="flex flex-wrap justify-end gap-1.5">
-                              {lead.facebookUrl ? (
-                                <a
-                                  href={lead.facebookUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/25 hover:bg-[#1877F2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                                >
-                                  FB <ExternalLink className="w-2.5 h-2.5" />
-                                </a>
-                              ) : (
-                                <a
-                                  href={buildFindFbUrl(lead.companyName)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  title="No FB link found on their homepage. Click to search Facebook Pages for this brand."
-                                  className="inline-flex items-center gap-1 rounded-full bg-brand-offwhite text-brand-charcoal/70 border border-brand-charcoal/15 hover:border-[#1877F2] hover:text-[#1877F2] transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                                >
-                                  Find FB <ExternalLink className="w-2.5 h-2.5" />
-                                </a>
-                              )}
-                              {lead.instagramUrl ? (
-                                <a
-                                  href={lead.instagramUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] border border-[#E1306C]/25 hover:bg-[#E1306C] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                                >
-                                  IG <ExternalLink className="w-2.5 h-2.5" />
-                                </a>
-                              ) : (
-                                <a
-                                  href={`https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com "${cleanBrandName(lead.companyName)}"`)}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  title="No Instagram link found on site. Click to find their Instagram profile."
-                                  className="inline-flex items-center gap-1 rounded-full bg-brand-offwhite text-brand-charcoal/70 border border-brand-charcoal/15 hover:border-[#E1306C] hover:text-[#E1306C] transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                                >
-                                  Find IG <ExternalLink className="w-2.5 h-2.5" />
-                                </a>
-                              )}
-                              {lead.linkedinUrl ? (
-                                <a
-                                  href={lead.linkedinUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#0A66C2]/10 text-[#0A66C2] border border-[#0A66C2]/25 hover:bg-[#0A66C2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                                >
-                                  LinkedIn <ExternalLink className="w-2.5 h-2.5" />
-                                </a>
-                              ) : (
-                                <a
-                                  href={buildDecisionMakersUrl(lead.companyName)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  title="Find Founder, Director, or Marketing decision makers on LinkedIn"
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#0A66C2]/5 text-[#0A66C2] border border-[#0A66C2]/20 hover:bg-[#0A66C2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                                >
-                                  Find LinkedIn <ExternalLink className="w-2.5 h-2.5" />
-                                </a>
-                              )}
-                            </div>
+                            {(lead.facebookUrl || lead.instagramUrl || lead.linkedinUrl) && (
+                              <div className="flex items-center justify-end gap-1.5">
+                                {lead.facebookUrl && (
+                                  <a
+                                    href={lead.facebookUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title="Verified Facebook Page found on business site"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/25 hover:bg-[#1877F2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                  >
+                                    FB <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                                {lead.instagramUrl && (
+                                  <a
+                                    href={lead.instagramUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title="Verified Instagram profile found on business site"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] border border-[#E1306C]/25 hover:bg-[#E1306C] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                  >
+                                    IG <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                                {lead.linkedinUrl && (
+                                  <a
+                                    href={lead.linkedinUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title="Verified LinkedIn page found on business site"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#0A66C2]/10 text-[#0A66C2] border border-[#0A66C2]/25 hover:bg-[#0A66C2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                  >
+                                    LI <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                            )}
                             <a
                               href={lead.metaAdLibraryUrl}
                               target="_blank"
