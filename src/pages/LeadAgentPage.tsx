@@ -18,7 +18,13 @@ import {
   LayoutGrid,
   List,
   UserCheck,
-  GripVertical
+  GripVertical,
+  Phone,
+  Mail,
+  MessageCircle,
+  ChevronLeft,
+  ChevronRight,
+  X
 } from 'lucide-react';
 import Logo from '../components/ui/Logo';
 
@@ -334,6 +340,12 @@ export default function LeadAgentPage() {
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<PipelineStage | null>(null);
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string>('');
+  const [hideEmptyStages, setHideEmptyStages] = useState<boolean>(false);
+  const [columnLimits, setColumnLimits] = useState<Record<string, number>>({});
+  const boardScrollRef = useRef<HTMLDivElement | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [authError, setAuthError] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -589,9 +601,27 @@ export default function LeadAgentPage() {
     return { addedCount, existingCount, alreadyContactedCount };
   };
 
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 3200);
+  };
+
+  const scrollBoard = (dir: 'left' | 'right') => {
+    if (!boardScrollRef.current) return;
+    boardScrollRef.current.scrollBy({ left: dir === 'left' ? -340 : 340, behavior: 'smooth' });
+  };
+
+  const selectedLead = useMemo(
+    () => (selectedLeadId ? leads.find((l) => l.id === selectedLeadId) || null : null),
+    [leads, selectedLeadId]
+  );
+
   const updateLeadOutreach = (id: string, status: PipelineStage) => {
     const nowIso = new Date().toISOString();
     const lastContactedAt = status === 'LEAD_LANDED' ? undefined : nowIso;
+    const targetLead = leads.find((l) => l.id === id);
+    const stageLabel = OUTREACH_OPTIONS.find((o) => o.value === status)?.label || status;
     setLeads((prev) =>
       prev.map((l) =>
         l.id === id
@@ -603,6 +633,9 @@ export default function LeadAgentPage() {
           : l
       )
     );
+    if (targetLead) {
+      showToast(`Moved "${targetLead.companyName}" -> ${stageLabel}${supabaseConfigured ? ' (Synced)' : ''}`);
+    }
     if (supabaseConfigured && password) {
       void fetch('/api/lead-agent', {
         method: 'POST',
@@ -1649,226 +1682,327 @@ export default function LeadAgentPage() {
               </p>
             </div>
           ) : viewMode === 'board' ? (
-            /* GoHighLevel-Style Opportunities Kanban Pipeline Board */
-            <div className="p-4 sm:p-5 bg-brand-offwhite/60 overflow-x-auto">
-              <div className="flex items-start gap-4 min-w-max pb-3">
-                {OUTREACH_OPTIONS.map((stage) => {
-                  const stageLeads = filteredLeads.filter((l) => normalizeStage(l.outreachStatus) === stage.value);
-                  const stageValue = stageLeads.reduce((sum, l) => sum + estimateLeadValue(l), 0);
-                  const isDropTarget = dragOverStage === stage.value;
+            /* GoHighLevel-Style Dynamic Opportunities Kanban Pipeline Board */
+            <div className="bg-brand-offwhite/60">
+              {/* Board Navigation & Controls Bar */}
+              <div className="px-4 sm:px-5 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-navy/70">
+                    Drag cards between stages or click any company for full details
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setHideEmptyStages((v) => !v)}
+                    className={`px-3 py-1 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider border transition-all cursor-pointer ${
+                      hideEmptyStages
+                        ? 'bg-brand-navy text-brand-yellow border-brand-navy'
+                        : 'bg-white text-brand-charcoal/70 border-brand-charcoal/15 hover:border-brand-navy'
+                    }`}
+                  >
+                    {hideEmptyStages ? 'Showing Active Stages Only' : 'Hide Empty Stages'}
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => scrollBoard('left')}
+                    aria-label="Scroll pipeline left"
+                    className="p-1.5 rounded-full bg-white border border-brand-charcoal/15 text-brand-navy hover:bg-brand-navy hover:text-brand-yellow transition-all cursor-pointer shadow-xs"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollBoard('right')}
+                    aria-label="Scroll pipeline right"
+                    className="p-1.5 rounded-full bg-white border border-brand-charcoal/15 text-brand-navy hover:bg-brand-navy hover:text-brand-yellow transition-all cursor-pointer shadow-xs"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
 
-                  return (
-                    <div
-                      key={stage.value}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        if (dragOverStage !== stage.value) setDragOverStage(stage.value);
-                      }}
-                      onDragLeave={() => {
-                        if (dragOverStage === stage.value) setDragOverStage(null);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        const droppedId = e.dataTransfer.getData('text/plain') || draggedLeadId;
-                        if (droppedId) {
-                          updateLeadOutreach(droppedId, stage.value);
-                        }
-                        setDraggedLeadId(null);
-                        setDragOverStage(null);
-                      }}
-                      className={`w-[300px] shrink-0 rounded-2xl border-t-4 border bg-brand-purewhite/90 flex flex-col transition-all ${stage.accent} ${
-                        isDropTarget
-                          ? 'border-brand-yellow ring-2 ring-brand-yellow/60 bg-brand-yellow/5'
-                          : 'border-brand-charcoal/10'
-                      }`}
-                    >
-                      {/* Stage Column Header */}
-                      <div className="p-3.5 border-b border-brand-charcoal/10 bg-brand-purewhite rounded-t-xl">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display font-bold text-sm text-brand-navy truncate">
-                            {stage.label}
-                          </h3>
-                          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-navy/5 text-brand-navy">
-                            {stageLeads.length}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-1 font-mono text-[10px] text-brand-charcoal/55">
-                          <span>
-                            {stageLeads.length} {stageLeads.length === 1 ? 'opportunity' : 'opportunities'}
-                          </span>
-                          <span className="font-bold text-brand-navy">
-                            S${stageValue.toLocaleString('en-SG')}
-                          </span>
-                        </div>
-                      </div>
+              <div ref={boardScrollRef} className="px-4 sm:px-5 pb-5 pt-2 overflow-x-auto scroll-smooth">
+                <div className="flex items-start gap-4 min-w-max pb-2">
+                  {OUTREACH_OPTIONS.map((stage) => {
+                    const stageLeads = filteredLeads.filter((l) => normalizeStage(l.outreachStatus) === stage.value);
+                    if (hideEmptyStages && stageLeads.length === 0 && !draggedLeadId) return null;
+                    const stageValue = stageLeads.reduce((sum, l) => sum + estimateLeadValue(l), 0);
+                    const isDropTarget = dragOverStage === stage.value;
+                    const visibleLimit = columnLimits[stage.value] || 25;
+                    const visibleLeads = stageLeads.slice(0, visibleLimit);
+                    const remainingCount = stageLeads.length - visibleLeads.length;
 
-                      {/* Stage Cards */}
-                      <div className="p-2.5 space-y-2.5 max-h-[68vh] overflow-y-auto min-h-[140px]">
-                        {stageLeads.length === 0 ? (
-                          <div className="border-2 border-dashed border-brand-charcoal/10 rounded-xl p-5 text-center text-[11px] text-brand-charcoal/40">
-                            Drag a company card here
+                    return (
+                      <div
+                        key={stage.value}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (dragOverStage !== stage.value) setDragOverStage(stage.value);
+                        }}
+                        onDragLeave={() => {
+                          if (dragOverStage === stage.value) setDragOverStage(null);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const droppedId = e.dataTransfer.getData('text/plain') || draggedLeadId;
+                          if (droppedId) {
+                            updateLeadOutreach(droppedId, stage.value);
+                          }
+                          setDraggedLeadId(null);
+                          setDragOverStage(null);
+                        }}
+                        className={`w-[310px] shrink-0 rounded-2xl border-t-4 border bg-brand-purewhite/95 flex flex-col transition-all duration-200 ${stage.accent} ${
+                          isDropTarget
+                            ? 'border-brand-yellow ring-2 ring-brand-yellow/70 bg-brand-yellow/5 scale-[1.01] shadow-lg'
+                            : 'border-brand-charcoal/10 shadow-xs'
+                        }`}
+                      >
+                        {/* Stage Column Header */}
+                        <div className="p-3.5 border-b border-brand-charcoal/10 bg-brand-purewhite rounded-t-xl">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-display font-bold text-sm text-brand-navy truncate">
+                              {stage.label}
+                            </h3>
+                            <span className="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-navy text-brand-yellow">
+                              {stageLeads.length}
+                            </span>
                           </div>
-                        ) : (
-                          stageLeads.map((lead) => {
-                            const isEnriching = enrichingId === lead.id;
-                            return (
-                              <div
-                                key={lead.id}
-                                draggable
-                                onDragStart={(e) => {
-                                  setDraggedLeadId(lead.id);
-                                  e.dataTransfer.setData('text/plain', lead.id);
-                                  e.dataTransfer.effectAllowed = 'move';
-                                }}
-                                onDragEnd={() => {
-                                  setDraggedLeadId(null);
-                                  setDragOverStage(null);
-                                }}
-                                className={`rounded-xl border border-brand-charcoal/12 bg-brand-purewhite p-3 shadow-xs hover:shadow-md transition-all cursor-grab active:cursor-grabbing ${
-                                  draggedLeadId === lead.id ? 'opacity-50 scale-[0.98]' : ''
-                                }`}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <div className="font-bold text-brand-navy text-xs leading-snug break-words">
-                                      {lead.companyName}
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                      <span
-                                        className={`font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                                          lead.priority === 'HOT (AUDIT)'
-                                            ? 'bg-brand-yellow text-brand-navy'
-                                            : lead.priority === 'HOT (CATALYST)'
-                                              ? 'bg-brand-burgundy/10 text-brand-burgundy'
-                                              : lead.priority === 'WARM (CATALYST)'
-                                                ? 'bg-brand-navy/10 text-brand-navy'
-                                                : 'bg-brand-charcoal/10 text-brand-charcoal/65'
-                                        }`}
-                                      >
-                                        {lead.priority}
-                                      </span>
-                                      <span className="font-mono text-[9px] font-bold uppercase bg-brand-yellow/25 text-brand-navy px-1.5 py-0.5 rounded">
-                                        {detectLeadCountry(lead)}
-                                      </span>
-                                      <span className="font-mono text-[9px] uppercase bg-brand-navy/5 text-brand-navy px-1.5 py-0.5 rounded truncate max-w-[110px]">
-                                        {lead.niche}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <GripVertical className="w-3.5 h-3.5 text-brand-charcoal/30 shrink-0 mt-0.5" />
-                                </div>
+                          <div className="flex items-center justify-between mt-1.5 font-mono text-[10px] text-brand-charcoal/55">
+                            <span>
+                              {stageLeads.length} {stageLeads.length === 1 ? 'opportunity' : 'opportunities'}
+                            </span>
+                            <span className="font-bold text-brand-navy">
+                              S${stageValue.toLocaleString('en-SG')}
+                            </span>
+                          </div>
+                        </div>
 
-                                {/* Contact & Website */}
-                                <div className="mt-2.5 space-y-1 text-[11px] border-t border-brand-charcoal/5 pt-2">
-                                  {lead.website && (
-                                    <a
-                                      href={lead.website}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="inline-flex items-center gap-1 font-mono text-[10px] text-brand-burgundy hover:underline break-all"
-                                    >
-                                      {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '').slice(0, 34)}
-                                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                                    </a>
-                                  )}
-                                  <div className="font-mono text-[10px] text-brand-navy break-all">
-                                    {lead.email}
-                                  </div>
-                                  {lead.phone && (
-                                    <div className="font-mono text-[10px] text-brand-charcoal/70">{lead.phone}</div>
-                                  )}
-                                  <div className="flex items-center justify-between font-mono text-[10px] text-brand-charcoal/60 pt-0.5">
-                                    <span>Pixel: <strong className={lead.metaPixel.startsWith('YES') ? 'text-[#16A34A]' : 'text-brand-burgundy'}>{lead.metaPixel.startsWith('YES') ? 'YES' : lead.metaPixel}</strong></span>
-                                    <span className="font-bold text-brand-navy">
-                                      {estimateLeadValue(lead) > 0 ? `S$${estimateLeadValue(lead)}` : 'Review'}
-                                    </span>
-                                  </div>
-                                </div>
+                        {/* Stage Cards */}
+                        <div className="p-2.5 space-y-2.5 max-h-[68vh] overflow-y-auto min-h-[140px]">
+                          {stageLeads.length === 0 ? (
+                            <div className="border-2 border-dashed border-brand-charcoal/10 rounded-xl p-6 text-center text-[11px] text-brand-charcoal/40">
+                              Drop a company card here
+                            </div>
+                          ) : (
+                            <>
+                              {visibleLeads.map((lead) => {
+                                const isEnriching = enrichingId === lead.id;
+                                const cleanPhoneDigits = (lead.phone || '').replace(/[^\d]/g, '');
+                                const hasDirectEmail = lead.email && !lead.email.toLowerCase().startsWith('via ');
 
-                                {/* Quick Stage Move (great for mobile) + Notes */}
-                                <div className="mt-2.5 space-y-1.5">
-                                  <select
-                                    value={normalizeStage(lead.outreachStatus)}
-                                    onChange={(e) => updateLeadOutreach(lead.id, e.target.value as PipelineStage)}
-                                    aria-label={`Move ${lead.companyName} to stage`}
-                                    className="w-full rounded-lg border border-brand-charcoal/15 bg-brand-offwhite/60 px-2 py-1 font-mono text-[10px] font-bold text-brand-navy cursor-pointer focus:border-brand-navy focus:outline-none"
+                                return (
+                                  <div
+                                    key={lead.id}
+                                    draggable
+                                    onDragStart={(e) => {
+                                      setDraggedLeadId(lead.id);
+                                      e.dataTransfer.setData('text/plain', lead.id);
+                                      e.dataTransfer.effectAllowed = 'move';
+                                    }}
+                                    onDragEnd={() => {
+                                      setDraggedLeadId(null);
+                                      setDragOverStage(null);
+                                    }}
+                                    className={`group rounded-xl border border-brand-charcoal/12 bg-brand-purewhite p-3.5 shadow-xs hover:-translate-y-0.5 hover:border-brand-navy/35 hover:shadow-md transition-all duration-200 cursor-grab active:cursor-grabbing ${
+                                      draggedLeadId === lead.id ? 'opacity-45 scale-[0.97]' : ''
+                                    }`}
                                   >
-                                    {OUTREACH_OPTIONS.map((opt) => (
-                                      <option key={opt.value} value={opt.value}>
-                                        Stage: {opt.label}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <input
-                                    type="text"
-                                    value={lead.notes || ''}
-                                    onChange={(e) => updateLeadNotes(lead.id, e.target.value)}
-                                    placeholder="Add call / email note..."
-                                    className="w-full rounded-lg border border-brand-charcoal/15 bg-white px-2 py-1 text-[10px] text-brand-charcoal placeholder:text-brand-charcoal/40 focus:border-brand-navy focus:outline-none"
-                                  />
-                                </div>
+                                    <div className="flex items-start justify-between gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedLeadId(lead.id)}
+                                        className="min-w-0 text-left cursor-pointer"
+                                      >
+                                        <div className="font-bold text-brand-navy group-hover:text-brand-burgundy transition-colors text-xs leading-snug break-words">
+                                          {lead.companyName}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                          <span
+                                            className={`font-mono text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                                              lead.priority === 'HOT (AUDIT)'
+                                                ? 'bg-brand-yellow text-brand-navy'
+                                                : lead.priority === 'HOT (CATALYST)'
+                                                  ? 'bg-brand-burgundy/10 text-brand-burgundy'
+                                                  : lead.priority === 'WARM (CATALYST)'
+                                                    ? 'bg-brand-navy/10 text-brand-navy'
+                                                    : 'bg-brand-charcoal/10 text-brand-charcoal/65'
+                                            }`}
+                                          >
+                                            {lead.priority}
+                                          </span>
+                                          <span className="font-mono text-[9px] font-bold uppercase bg-brand-yellow/25 text-brand-navy px-1.5 py-0.5 rounded">
+                                            {detectLeadCountry(lead)}
+                                          </span>
+                                          <span className="font-mono text-[9px] uppercase bg-brand-navy/5 text-brand-navy px-1.5 py-0.5 rounded truncate max-w-[105px]">
+                                            {lead.niche}
+                                          </span>
+                                        </div>
+                                      </button>
+                                      <GripVertical className="w-4 h-4 text-brand-charcoal/25 group-hover:text-brand-navy/60 shrink-0 mt-0.5 transition-colors" />
+                                    </div>
 
-                                {/* Quick Action Row: Verified Socials + Meta Ads + Apollo Enrich */}
-                                <div className="mt-2.5 pt-2 border-t border-brand-charcoal/5 flex flex-wrap items-center justify-between gap-1.5">
-                                  <div className="flex items-center gap-1">
-                                    {lead.facebookUrl && (
-                                      <a
-                                        href={lead.facebookUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="rounded-full bg-[#1877F2]/10 text-[#1877F2] px-2 py-0.5 font-mono text-[9px] font-bold hover:bg-[#1877F2] hover:text-white transition-colors"
+                                    {/* Contact & Value Row */}
+                                    <div className="mt-2.5 space-y-1 text-[11px] border-t border-brand-charcoal/5 pt-2">
+                                      {lead.website && (
+                                        <a
+                                          href={lead.website}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="inline-flex items-center gap-1 font-mono text-[10px] text-brand-burgundy hover:underline break-all"
+                                        >
+                                          {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '').slice(0, 34)}
+                                          <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                                        </a>
+                                      )}
+                                      <div className="font-mono text-[10px] text-brand-navy break-all">
+                                        {lead.email}
+                                      </div>
+                                      {lead.phone && (
+                                        <div className="font-mono text-[10px] text-brand-charcoal/70">{lead.phone}</div>
+                                      )}
+                                      <div className="flex items-center justify-between font-mono text-[10px] text-brand-charcoal/60 pt-0.5">
+                                        <span>
+                                          Pixel:{' '}
+                                          <strong className={lead.metaPixel.startsWith('YES') ? 'text-[#16A34A]' : 'text-brand-burgundy'}>
+                                            {lead.metaPixel.startsWith('YES') ? 'YES' : lead.metaPixel}
+                                          </strong>
+                                        </span>
+                                        <span className="font-bold text-brand-navy">
+                                          {estimateLeadValue(lead) > 0 ? `S$${estimateLeadValue(lead)}` : 'Review'}
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Quick Stage Move + Inline Note */}
+                                    <div className="mt-2.5 space-y-1.5">
+                                      <select
+                                        value={normalizeStage(lead.outreachStatus)}
+                                        onChange={(e) => updateLeadOutreach(lead.id, e.target.value as PipelineStage)}
+                                        aria-label={`Move ${lead.companyName} to stage`}
+                                        className="w-full rounded-lg border border-brand-charcoal/15 bg-brand-offwhite/70 px-2 py-1 font-mono text-[10px] font-bold text-brand-navy cursor-pointer focus:border-brand-navy focus:outline-none"
                                       >
-                                        FB
-                                      </a>
-                                    )}
-                                    {lead.instagramUrl && (
-                                      <a
-                                        href={lead.instagramUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="rounded-full bg-[#E1306C]/10 text-[#E1306C] px-2 py-0.5 font-mono text-[9px] font-bold hover:bg-[#E1306C] hover:text-white transition-colors"
+                                        {OUTREACH_OPTIONS.map((opt) => (
+                                          <option key={opt.value} value={opt.value}>
+                                            Stage: {opt.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <input
+                                        type="text"
+                                        value={lead.notes || ''}
+                                        onChange={(e) => updateLeadNotes(lead.id, e.target.value)}
+                                        placeholder="Add call / email note..."
+                                        className="w-full rounded-lg border border-brand-charcoal/15 bg-white px-2 py-1 text-[10px] text-brand-charcoal placeholder:text-brand-charcoal/40 focus:border-brand-navy focus:outline-none"
+                                      />
+                                    </div>
+
+                                    {/* GHL-Style Quick Action Icon Bar */}
+                                    <div className="mt-2.5 pt-2 border-t border-brand-charcoal/5 flex flex-wrap items-center justify-between gap-1.5">
+                                      <div className="flex items-center gap-1">
+                                        {lead.phone && (
+                                          <a
+                                            href={`tel:${lead.phone}`}
+                                            title={`Call ${lead.phone}`}
+                                            className="p-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-700 hover:text-white transition-colors"
+                                          >
+                                            <Phone className="w-3 h-3" />
+                                          </a>
+                                        )}
+                                        {cleanPhoneDigits.length >= 8 && (
+                                          <a
+                                            href={`https://wa.me/${cleanPhoneDigits}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            title="Open WhatsApp chat"
+                                            className="p-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-colors"
+                                          >
+                                            <MessageCircle className="w-3 h-3" />
+                                          </a>
+                                        )}
+                                        {hasDirectEmail && (
+                                          <a
+                                            href={`mailto:${lead.email}`}
+                                            title={`Email ${lead.email}`}
+                                            className="p-1 rounded-full bg-indigo-50 text-indigo-700 hover:bg-indigo-700 hover:text-white transition-colors"
+                                          >
+                                            <Mail className="w-3 h-3" />
+                                          </a>
+                                        )}
+                                        {lead.facebookUrl && (
+                                          <a
+                                            href={lead.facebookUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="rounded-full bg-[#1877F2]/10 text-[#1877F2] px-1.5 py-0.5 font-mono text-[9px] font-bold hover:bg-[#1877F2] hover:text-white transition-colors"
+                                          >
+                                            FB
+                                          </a>
+                                        )}
+                                        {lead.instagramUrl && (
+                                          <a
+                                            href={lead.instagramUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="rounded-full bg-[#E1306C]/10 text-[#E1306C] px-1.5 py-0.5 font-mono text-[9px] font-bold hover:bg-[#E1306C] hover:text-white transition-colors"
+                                          >
+                                            IG
+                                          </a>
+                                        )}
+                                        {lead.linkedinUrl && (
+                                          <a
+                                            href={lead.linkedinUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="rounded-full bg-[#0A66C2]/10 text-[#0A66C2] px-1.5 py-0.5 font-mono text-[9px] font-bold hover:bg-[#0A66C2] hover:text-white transition-colors"
+                                          >
+                                            LI
+                                          </a>
+                                        )}
+                                        <a
+                                          href={lead.metaAdLibraryUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy px-2 py-0.5 font-mono text-[9px] font-bold transition-colors"
+                                        >
+                                          Ads ↗
+                                        </a>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        disabled={isEnriching || apolloCreditsUsed >= monthlyCreditLimit}
+                                        onClick={() => handleEnrichDecisionMaker(lead)}
+                                        title={`Use 1 free ${providerLabel} credit to find Founder/Director personal email & LinkedIn`}
+                                        className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-700 hover:text-white px-2 py-0.5 font-mono text-[9px] font-bold uppercase transition-colors cursor-pointer disabled:opacity-45"
                                       >
-                                        IG
-                                      </a>
-                                    )}
-                                    {lead.linkedinUrl && (
-                                      <a
-                                        href={lead.linkedinUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="rounded-full bg-[#0A66C2]/10 text-[#0A66C2] px-2 py-0.5 font-mono text-[9px] font-bold hover:bg-[#0A66C2] hover:text-white transition-colors"
-                                      >
-                                        LI
-                                      </a>
-                                    )}
-                                    <a
-                                      href={lead.metaAdLibraryUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy px-2 py-0.5 font-mono text-[9px] font-bold transition-colors"
-                                    >
-                                      Ads ↗
-                                    </a>
+                                        <UserCheck className="w-2.5 h-2.5" />
+                                        {isEnriching ? '...' : 'Enrich DM'}
+                                      </button>
+                                    </div>
                                   </div>
-                                  <button
-                                    type="button"
-                                    disabled={isEnriching || apolloCreditsUsed >= monthlyCreditLimit}
-                                    onClick={() => handleEnrichDecisionMaker(lead)}
-                                    title={`Use 1 free ${providerLabel} credit to find Founder/Director personal email & LinkedIn`}
-                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-700 hover:text-white px-2 py-0.5 font-mono text-[9px] font-bold uppercase transition-colors cursor-pointer disabled:opacity-45"
-                                  >
-                                    <UserCheck className="w-2.5 h-2.5" />
-                                    {isEnriching ? '...' : 'Enrich DM'}
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
+                                );
+                              })}
+                              {remainingCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setColumnLimits((prev) => ({
+                                      ...prev,
+                                      [stage.value]: (prev[stage.value] || 25) + 25
+                                    }))
+                                  }
+                                  className="w-full rounded-xl border border-brand-navy/20 bg-brand-offwhite hover:bg-brand-navy hover:text-brand-yellow text-brand-navy font-mono text-[10px] font-bold uppercase tracking-wider py-2 transition-all cursor-pointer"
+                                >
+                                  Load 25 More ({remainingCount} remaining)
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ) : (
@@ -2095,6 +2229,189 @@ export default function LeadAgentPage() {
           )}
         </section>
       </main>
+
+      {/* Live Toast Feedback */}
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-brand-navy text-brand-purewhite border border-brand-yellow/40 px-4 py-2.5 text-xs font-medium shadow-xl">
+          <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* Opportunity Detail Slide-Over Drawer */}
+      {selectedLead && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-brand-navy/45 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-brand-purewhite h-full shadow-2xl border-l border-brand-charcoal/10 flex flex-col overflow-hidden">
+            <div className="p-5 bg-brand-navy text-brand-purewhite flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                  <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-yellow text-brand-navy">
+                    {selectedLead.priority}
+                  </span>
+                  <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/15 text-brand-purewhite">
+                    {detectLeadCountry(selectedLead)}
+                  </span>
+                </div>
+                <h2 className="font-display text-lg font-bold leading-snug break-words">
+                  {selectedLead.companyName}
+                </h2>
+                <p className="text-xs text-brand-offwhite/70 mt-0.5">{selectedLead.niche}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedLeadId(null)}
+                aria-label="Close opportunity details"
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              {/* Stage Selector */}
+              <div>
+                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/55 mb-1.5">
+                  Opportunity Stage
+                </label>
+                <select
+                  value={normalizeStage(selectedLead.outreachStatus)}
+                  onChange={(e) => updateLeadOutreach(selectedLead.id, e.target.value as PipelineStage)}
+                  className="w-full rounded-xl border border-brand-charcoal/20 bg-brand-offwhite/60 px-3 py-2.5 font-mono text-xs font-bold text-brand-navy cursor-pointer focus:border-brand-navy focus:outline-none"
+                >
+                  {OUTREACH_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {selectedLead.lastContactedAt && (
+                  <p className="font-mono text-[10px] text-emerald-700 mt-1">
+                    Last updated: {formatShortDate(selectedLead.lastContactedAt)}
+                  </p>
+                )}
+              </div>
+
+              {/* 1-Click Outreach Actions */}
+              <div className="grid grid-cols-3 gap-2">
+                {selectedLead.phone && (
+                  <a
+                    href={`tel:${selectedLead.phone}`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-700 hover:text-white py-2 font-bold transition-colors"
+                  >
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </a>
+                )}
+                {selectedLead.phone && selectedLead.phone.replace(/[^\d]/g, '').length >= 8 && (
+                  <a
+                    href={`https://wa.me/${selectedLead.phone.replace(/[^\d]/g, '')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-600 hover:text-white py-2 font-bold transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                  </a>
+                )}
+                {selectedLead.email && !selectedLead.email.toLowerCase().startsWith('via ') && (
+                  <a
+                    href={`mailto:${selectedLead.email}`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 hover:bg-indigo-700 hover:text-white py-2 font-bold transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Email
+                  </a>
+                )}
+              </div>
+
+              {/* Contact & Signal Summary */}
+              <div className="rounded-2xl bg-brand-offwhite/70 border border-brand-charcoal/10 p-4 space-y-2">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-navy">
+                  Contact &amp; Signal Pre-Audit
+                </div>
+                {selectedLead.website && (
+                  <div>
+                    <span className="text-brand-charcoal/55">Website: </span>
+                    <a href={selectedLead.website} target="_blank" rel="noreferrer" className="font-mono text-brand-burgundy hover:underline break-all">
+                      {selectedLead.website}
+                    </a>
+                  </div>
+                )}
+                <div>
+                  <span className="text-brand-charcoal/55">Email: </span>
+                  <span className="font-mono text-brand-navy break-all">{selectedLead.email}</span>
+                </div>
+                {selectedLead.phone && (
+                  <div>
+                    <span className="text-brand-charcoal/55">Phone: </span>
+                    <span className="font-mono text-brand-navy">{selectedLead.phone}</span>
+                  </div>
+                )}
+                {selectedLead.address && (
+                  <div>
+                    <span className="text-brand-charcoal/55">Address: </span>
+                    <span className="text-brand-charcoal/80">{selectedLead.address}</span>
+                  </div>
+                )}
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-brand-charcoal/10 font-mono text-[10px]">
+                  <div>
+                    <span className="block text-brand-charcoal/50">Meta Pixel</span>
+                    <strong className={selectedLead.metaPixel.startsWith('YES') ? 'text-[#16A34A]' : 'text-brand-burgundy'}>
+                      {selectedLead.metaPixel}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-brand-charcoal/50">Google</span>
+                    <strong className="text-brand-navy">{selectedLead.googleTag}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-brand-charcoal/50">WhatsApp</span>
+                    <strong className="text-brand-navy">{selectedLead.whatsappWidget}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recommended Pitch */}
+              <div className="rounded-2xl bg-brand-navy/5 border border-brand-navy/10 p-4 space-y-1.5">
+                <div className="font-bold text-brand-navy">{selectedLead.recommendedOffer}</div>
+                <p className="text-brand-charcoal/75 leading-relaxed">{selectedLead.pitchNote}</p>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/55 mb-1.5">
+                  Outreach Notes (Auto-Synced)
+                </label>
+                <textarea
+                  rows={4}
+                  value={selectedLead.notes || ''}
+                  onChange={(e) => updateLeadNotes(selectedLead.id, e.target.value)}
+                  placeholder="Log call summary, decision maker name, follow-up date..."
+                  className="w-full rounded-xl border border-brand-charcoal/15 bg-white p-3 text-xs text-brand-charcoal focus:border-brand-navy focus:outline-none"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap gap-2 pt-2">
+                <a
+                  href={selectedLead.metaAdLibraryUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-navy text-brand-purewhite hover:bg-brand-yellow hover:text-brand-navy py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-all"
+                >
+                  Open Meta Ads <ExternalLink className="w-3 h-3" />
+                </a>
+                <button
+                  type="button"
+                  disabled={enrichingId === selectedLead.id || apolloCreditsUsed >= monthlyCreditLimit}
+                  onClick={() => handleEnrichDecisionMaker(selectedLead)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-700 text-white hover:bg-emerald-800 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-45"
+                >
+                  <UserCheck className="w-3.5 h-3.5" />
+                  {enrichingId === selectedLead.id ? 'Enriching...' : `Enrich DM (${providerLabel})`}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
