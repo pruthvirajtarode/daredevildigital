@@ -45,6 +45,8 @@ type EnrichedLead = {
   facebookUrl?: string;
   facebookHandle?: string;
   facebookPageId?: string;
+  instagramUrl?: string;
+  linkedinUrl?: string;
   metaAdSearchMode?: 'page_id' | 'fb_handle' | 'brand_exact';
   priority: 'HOT (AUDIT)' | 'HOT (CATALYST)' | 'WARM (CATALYST)' | 'REVIEW';
   recommendedOffer: string;
@@ -112,23 +114,31 @@ function deduplicateLeads(items: EnrichedLead[]): EnrichedLead[] {
   return [...seen.values()];
 }
 
-function buildFindFbUrl(companyName: string): string {
+function cleanBrandName(companyName: string): string {
   const base = companyName
     .split(/\s+[-–|:]\s+/)[0]
     .replace(/\b(pte\.?\s*ltd\.?|private\s+limited|sdn\.?\s*bhd\.?|ltd\.?|llc|inc\.?|corp\.?|co\.?)\b/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
-  const query = base.length >= 2 ? base : companyName.trim();
-  return `https://www.facebook.com/search/pages/?q=${encodeURIComponent(query)}`;
+  return base.length >= 2 ? base : companyName.trim();
+}
+
+function buildFindFbUrl(companyName: string): string {
+  return `https://www.facebook.com/search/pages/?q=${encodeURIComponent(cleanBrandName(companyName))}`;
+}
+
+function buildDecisionMakersUrl(companyName: string): string {
+  const q = `site:linkedin.com/in ("Founder" OR "Director" OR "Owner" OR "Marketing") "${cleanBrandName(companyName)}"`;
+  return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }
 
 const COUNTRY_LABELS: Record<string, string> = {
   SG: 'Singapore (SG)',
-  AU: 'Australia (AU)',
-  US: 'USA (US)',
-  GB: 'UK (GB)',
   MY: 'Malaysia (MY)',
+  ID: 'Indonesia (ID)',
+  AU: 'Australia (AU)',
   IN: 'India (IN)',
+  NZ: 'New Zealand (NZ)',
   OTHER: 'Other'
 };
 
@@ -139,6 +149,23 @@ function detectLeadCountry(lead: EnrichedLead): string {
   const adUrl = lead.metaAdLibraryUrl || '';
 
   if (addr.includes('singapore') || phone.startsWith('+65') || /\.sg(\/|$)/i.test(web)) return 'SG';
+  if (addr.includes('malaysia') || phone.startsWith('+60') || /\.my(\/|$)/i.test(web)) return 'MY';
+  if (
+    addr.includes('indonesia') ||
+    /\b(jakarta|bali|surabaya|bandung|medan)\b/i.test(addr) ||
+    phone.startsWith('+62') ||
+    /\.id(\/|$)/i.test(web)
+  ) {
+    return 'ID';
+  }
+  if (
+    addr.includes('new zealand') ||
+    /\b(auckland|wellington|christchurch|hamilton|tauranga)\b/i.test(addr) ||
+    phone.startsWith('+64') ||
+    /\.nz(\/|$)/i.test(web)
+  ) {
+    return 'NZ';
+  }
   if (
     addr.includes('australia') ||
     /\b(nsw|vic|qld|wa|sa|tas|act|sydney|melbourne|brisbane|perth|adelaide)\b/i.test(addr) ||
@@ -147,12 +174,7 @@ function detectLeadCountry(lead: EnrichedLead): string {
   ) {
     return 'AU';
   }
-  if (addr.includes('malaysia') || phone.startsWith('+60') || /\.my(\/|$)/i.test(web)) return 'MY';
-  if (addr.includes('united kingdom') || addr.includes(', uk') || phone.startsWith('+44') || /\.uk(\/|$)/i.test(web)) {
-    return 'GB';
-  }
   if (addr.includes('india') || phone.startsWith('+91') || /\.in(\/|$)/i.test(web)) return 'IN';
-  if (addr.includes('united states') || addr.includes(', usa') || phone.startsWith('+1')) return 'US';
 
   const adCountryMatch = adUrl.match(/[?&]country=([A-Z]{2})(?:&|$)/);
   if (adCountryMatch?.[1] && COUNTRY_LABELS[adCountryMatch[1]]) {
@@ -755,6 +777,8 @@ export default function LeadAgentPage() {
       'Recommended D3 Offer',
       'Official Website',
       'Facebook Page URL',
+      'Instagram URL',
+      'LinkedIn URL',
       'Public Business Email',
       'Public Phone / WhatsApp',
       'Google Rating',
@@ -779,6 +803,8 @@ export default function LeadAgentPage() {
           l.recommendedOffer,
           l.website,
           l.facebookUrl || '',
+          l.instagramUrl || '',
+          l.linkedinUrl || '',
           l.email,
           l.phone,
           l.rating,
@@ -1053,11 +1079,11 @@ export default function LeadAgentPage() {
                     className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-3 py-3 text-sm focus:border-brand-navy focus:outline-none"
                   >
                     <option value="SG">Singapore (SG)</option>
-                    <option value="AU">Australia (AU)</option>
-                    <option value="US">USA (US)</option>
-                    <option value="IN">India (IN)</option>
                     <option value="MY">Malaysia (MY)</option>
-                    <option value="GB">UK (GB)</option>
+                    <option value="ID">Indonesia (ID)</option>
+                    <option value="AU">Australia (AU)</option>
+                    <option value="IN">India (IN)</option>
+                    <option value="NZ">New Zealand (NZ)</option>
                   </select>
                 </div>
                 <div className="lg:col-span-1">
@@ -1112,11 +1138,11 @@ export default function LeadAgentPage() {
                     className="w-full rounded-xl border border-brand-charcoal/15 bg-brand-offwhite/50 px-3 py-2.5 text-sm focus:border-brand-navy focus:outline-none"
                   >
                     <option value="SG">Singapore (SG)</option>
-                    <option value="AU">Australia (AU)</option>
-                    <option value="US">USA (US)</option>
-                    <option value="IN">India (IN)</option>
                     <option value="MY">Malaysia (MY)</option>
-                    <option value="GB">UK (GB)</option>
+                    <option value="ID">Indonesia (ID)</option>
+                    <option value="AU">Australia (AU)</option>
+                    <option value="IN">India (IN)</option>
+                    <option value="NZ">New Zealand (NZ)</option>
                   </select>
                 </div>
                 <div>
@@ -1386,7 +1412,7 @@ export default function LeadAgentPage() {
                     <th className="py-3.5 px-4">Meta Pixel / Tags</th>
                     <th className="py-3.5 px-4">Contact</th>
                     <th className="py-3.5 px-4">Recommended Pitch</th>
-                    <th className="py-3.5 px-4 text-right">FB &amp; Meta Ads</th>
+                    <th className="py-3.5 px-4 text-right">Socials &amp; Meta Ads</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-charcoal/10 text-xs">
@@ -1530,26 +1556,58 @@ export default function LeadAgentPage() {
 
                         <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
                           <div className="flex flex-col items-end gap-1.5">
-                            {lead.facebookUrl ? (
-                              <a
-                                href={lead.facebookUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/25 hover:bg-[#1877F2] hover:text-white transition-all px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                              >
-                                FB Page <ExternalLink className="w-3 h-3" />
-                              </a>
-                            ) : (
-                              <a
-                                href={buildFindFbUrl(lead.companyName)}
-                                target="_blank"
-                                rel="noreferrer"
-                                title="No FB link found on their homepage. Click to search Facebook Pages for this brand."
-                                className="inline-flex items-center gap-1 rounded-full bg-brand-offwhite text-brand-charcoal/70 border border-brand-charcoal/15 hover:border-[#1877F2] hover:text-[#1877F2] transition-all px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
-                              >
-                                Find FB Page <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              {lead.facebookUrl ? (
+                                <a
+                                  href={lead.facebookUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] border border-[#1877F2]/25 hover:bg-[#1877F2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                >
+                                  FB <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              ) : (
+                                <a
+                                  href={buildFindFbUrl(lead.companyName)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="No FB link found on their homepage. Click to search Facebook Pages for this brand."
+                                  className="inline-flex items-center gap-1 rounded-full bg-brand-offwhite text-brand-charcoal/70 border border-brand-charcoal/15 hover:border-[#1877F2] hover:text-[#1877F2] transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                >
+                                  Find FB <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                              {lead.instagramUrl && (
+                                <a
+                                  href={lead.instagramUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] border border-[#E1306C]/25 hover:bg-[#E1306C] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                >
+                                  IG <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                              {lead.linkedinUrl ? (
+                                <a
+                                  href={lead.linkedinUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#0A66C2]/10 text-[#0A66C2] border border-[#0A66C2]/25 hover:bg-[#0A66C2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                >
+                                  LinkedIn <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              ) : (
+                                <a
+                                  href={buildDecisionMakersUrl(lead.companyName)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Find Founder, Director, or Marketing decision makers on LinkedIn"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#0A66C2]/5 text-[#0A66C2] border border-[#0A66C2]/20 hover:bg-[#0A66C2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                >
+                                  Decision Makers <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                            </div>
                             <a
                               href={lead.metaAdLibraryUrl}
                               target="_blank"

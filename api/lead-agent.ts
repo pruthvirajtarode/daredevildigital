@@ -29,6 +29,8 @@ export type EnrichedLead = {
   facebookUrl: string;
   facebookHandle: string;
   facebookPageId: string;
+  instagramUrl: string;
+  linkedinUrl: string;
   metaAdSearchMode: 'page_id' | 'fb_handle' | 'brand_exact';
   priority: 'HOT (AUDIT)' | 'HOT (CATALYST)' | 'WARM (CATALYST)' | 'REVIEW';
   recommendedOffer: string;
@@ -120,7 +122,99 @@ function extractEmails(html: string): string[] {
     matches.add(email);
   }
 
-  return [...matches].filter((e) => !ignoredDomains.some((d) => e.endsWith(`@${d}`) || e.includes(d)));
+  const genericPrefixes = new Set([
+    'info',
+    'sales',
+    'enquiry',
+    'enquiries',
+    'inquiry',
+    'inquiries',
+    'contact',
+    'admin',
+    'support',
+    'hello',
+    'hi',
+    'office',
+    'service',
+    'services',
+    'marketing',
+    'bookings',
+    'booking',
+    'help',
+    'customerservice',
+    'noreply',
+    'no-reply',
+    'donotreply',
+    'mail',
+    'general',
+    'team',
+    'hr',
+    'careers',
+    'jobs',
+    'accounts',
+    'billing',
+    'privacy',
+    'legal'
+  ]);
+
+  const filtered = [...matches].filter(
+    (e) => !ignoredDomains.some((d) => e.endsWith(`@${d}`) || e.includes(d)) && !e.startsWith('noreply@') && !e.startsWith('no-reply@')
+  );
+
+  // Prioritize personal/named emails (e.g. john@company.com) ahead of generic role inboxes (info@, sales@)
+  return filtered.sort((a, b) => {
+    const aGeneric = genericPrefixes.has(a.split('@')[0] || '') ? 1 : 0;
+    const bGeneric = genericPrefixes.has(b.split('@')[0] || '') ? 1 : 0;
+    return aGeneric - bGeneric;
+  });
+}
+
+const IGNORED_IG_SEGMENTS = new Set([
+  'p',
+  'reel',
+  'reels',
+  'explore',
+  'accounts',
+  'stories',
+  'tv',
+  'about',
+  'legal',
+  'developer',
+  'privacy',
+  'terms',
+  'wix',
+  'squarespace',
+  'wordpress',
+  'elementor',
+  'shopify',
+  'instagram',
+  'direct'
+]);
+
+function extractInstagramAndLinkedIn(html: string): { instagramUrl: string; linkedinUrl: string } {
+  const normalized = html.replace(/\\\//g, '/');
+  let instagramUrl = '';
+  let linkedinUrl = '';
+
+  const igRegex = /https?:\/\/(?:www\.|m\.)?instagram\.com\/([a-zA-Z0-9._-]{2,40})\/?/gi;
+  let m: RegExpExecArray | null;
+  while ((m = igRegex.exec(normalized)) !== null) {
+    const seg = m[1];
+    if (!seg || IGNORED_IG_SEGMENTS.has(seg.toLowerCase())) continue;
+    instagramUrl = `https://www.instagram.com/${seg}/`;
+    break;
+  }
+
+  const liRegex = /https?:\/\/(?:[a-z]{2,3}\.)?(?:www\.)?linkedin\.com\/(company|in)\/([a-zA-Z0-9._%-]{2,80})\/?/gi;
+  while ((m = liRegex.exec(normalized)) !== null) {
+    const kind = m[1].toLowerCase();
+    const slug = m[2].replace(/[),.;]+$/, '');
+    if (!slug || slug.toLowerCase() === 'wix' || slug.toLowerCase() === 'squarespace') continue;
+    linkedinUrl = `https://www.linkedin.com/${kind}/${slug}/`;
+    break;
+  }
+
+  return { instagramUrl, linkedinUrl };
 }
 
 const IGNORED_FB_SEGMENTS = new Set([
@@ -448,6 +542,7 @@ async function auditWebsite(rawUrl: string) {
 
     const emails = extractEmails(html);
     const fb = extractFacebookPage(html);
+    const socials = extractInstagramAndLinkedIn(html);
 
     return {
       siteStatus: 'Online',
@@ -457,7 +552,9 @@ async function auditWebsite(rawUrl: string) {
       discoveredEmail: emails[0] || '',
       facebookUrl: fb.facebookUrl,
       facebookHandle: fb.facebookHandle,
-      facebookPageId: fb.facebookPageId
+      facebookPageId: fb.facebookPageId,
+      instagramUrl: socials.instagramUrl,
+      linkedinUrl: socials.linkedinUrl
     };
   } catch (err) {
     clearTimeout(timeout);
@@ -538,6 +635,8 @@ function enrichLead(lead: InputLead, audit: Awaited<ReturnType<typeof auditWebsi
     facebookUrl: audit.facebookUrl,
     facebookHandle: audit.facebookHandle,
     facebookPageId: audit.facebookPageId,
+    instagramUrl: ('instagramUrl' in audit ? audit.instagramUrl : '') || '',
+    linkedinUrl: ('linkedinUrl' in audit ? audit.linkedinUrl : '') || '',
     metaAdSearchMode,
     priority,
     recommendedOffer,
