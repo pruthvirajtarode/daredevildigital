@@ -317,6 +317,8 @@ export default function LeadAgentPage() {
   const [countryFilter, setCountryFilter] = useState<string>('ALL');
   const [locationFilter, setLocationFilter] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [latestBatchKeys, setLatestBatchKeys] = useState<string[]>([]);
+  const [showLatestOnly, setShowLatestOnly] = useState(false);
 
   // Load saved results & check existing session
   useEffect(() => {
@@ -524,6 +526,8 @@ export default function LeadAgentPage() {
 
     const refreshedPrev = cleanPrev.map((p) => updatedMap.get(normalizeLeadKey(p)) || p);
     setLeads([...fresh, ...refreshedPrev]);
+    setLatestBatchKeys(dedupedIncoming.map((item) => normalizeLeadKey(item)));
+    setShowLatestOnly(dedupedIncoming.length > 0);
 
     if (dedupedIncoming.length > 0) {
       void pushUpsertToSupabase(dedupedIncoming, password);
@@ -719,7 +723,9 @@ export default function LeadAgentPage() {
   }, [leads]);
 
   const filteredLeads = useMemo(() => {
+    const latestSet = showLatestOnly && latestBatchKeys.length > 0 ? new Set(latestBatchKeys) : null;
     return leads.filter((l) => {
+      if (latestSet && !latestSet.has(normalizeLeadKey(l))) return false;
       if (priorityFilter !== 'ALL' && l.priority !== priorityFilter) return false;
       const status = l.outreachStatus || 'NEW';
       if (outreachFilter === 'NEW' && status !== 'NEW') return false;
@@ -746,7 +752,7 @@ export default function LeadAgentPage() {
       }
       return true;
     });
-  }, [leads, priorityFilter, outreachFilter, countryFilter, locationFilter, searchTerm]);
+  }, [leads, priorityFilter, outreachFilter, countryFilter, locationFilter, searchTerm, showLatestOnly, latestBatchKeys]);
 
   const stats = useMemo(() => {
     const contacted = leads.filter((l) => (l.outreachStatus || 'NEW') !== 'NEW').length;
@@ -1241,6 +1247,35 @@ export default function LeadAgentPage() {
         {/* Results & Outreach Tracker Table */}
         <section className="bg-brand-purewhite rounded-3xl shadow-sm border border-brand-charcoal/10 overflow-hidden">
           <div className="p-5 sm:p-6 border-b border-brand-charcoal/10 space-y-3">
+            {latestBatchKeys.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-brand-charcoal/5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50 mr-1">
+                  View:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowLatestOnly(true)}
+                  className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    showLatestOnly
+                      ? 'bg-brand-yellow text-brand-navy border-brand-navy/20 shadow-xs'
+                      : 'bg-brand-purewhite text-brand-charcoal/70 border-brand-charcoal/15 hover:border-brand-navy'
+                  }`}
+                >
+                  Latest Search ({latestBatchKeys.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLatestOnly(false)}
+                  className={`px-3.5 py-1.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer border ${
+                    !showLatestOnly
+                      ? 'bg-brand-navy text-brand-purewhite border-brand-navy'
+                      : 'bg-brand-purewhite text-brand-charcoal/70 border-brand-charcoal/15 hover:border-brand-navy'
+                  }`}
+                >
+                  All Saved Tracker ({leads.length})
+                </button>
+              </div>
+            )}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 {['ALL', 'HOT (AUDIT)', 'HOT (CATALYST)', 'WARM (CATALYST)', 'REVIEW'].map((filter) => (
@@ -1574,7 +1609,7 @@ export default function LeadAgentPage() {
                                   Find FB <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
                               )}
-                              {lead.instagramUrl && (
+                              {lead.instagramUrl ? (
                                 <a
                                   href={lead.instagramUrl}
                                   target="_blank"
@@ -1582,6 +1617,16 @@ export default function LeadAgentPage() {
                                   className="inline-flex items-center gap-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] border border-[#E1306C]/25 hover:bg-[#E1306C] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
                                 >
                                   IG <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              ) : (
+                                <a
+                                  href={`https://www.google.com/search?q=${encodeURIComponent(`site:instagram.com "${cleanBrandName(lead.companyName)}"`)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="No Instagram link found on site. Click to find their Instagram profile."
+                                  className="inline-flex items-center gap-1 rounded-full bg-brand-offwhite text-brand-charcoal/70 border border-brand-charcoal/15 hover:border-[#E1306C] hover:text-[#E1306C] transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
+                                >
+                                  Find IG <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
                               )}
                               {lead.linkedinUrl ? (
@@ -1601,7 +1646,7 @@ export default function LeadAgentPage() {
                                   title="Find Founder, Director, or Marketing decision makers on LinkedIn"
                                   className="inline-flex items-center gap-1 rounded-full bg-[#0A66C2]/5 text-[#0A66C2] border border-[#0A66C2]/20 hover:bg-[#0A66C2] hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
                                 >
-                                  Decision Makers <ExternalLink className="w-2.5 h-2.5" />
+                                  Find LinkedIn <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
                               )}
                             </div>
