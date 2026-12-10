@@ -560,13 +560,27 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, worker: (item
   return results;
 }
 
-async function discoverViaGooglePlaces(query: string, niche: string, limit: number): Promise<InputLead[]> {
-  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  if (!apiKey) {
-    throw new Error('GOOGLE_PLACES_API_KEY_MISSING');
+type GooglePlaceItem = {
+  displayName?: { text?: string };
+  formattedAddress?: string;
+  internationalPhoneNumber?: string;
+  websiteUri?: string;
+  rating?: number;
+  userRatingCount?: number;
+  businessStatus?: string;
+};
+
+async function runPlacesTextQuery(
+  apiKey: string,
+  textQuery: string,
+  pageSize: number,
+  regionCode?: string
+): Promise<GooglePlaceItem[]> {
+  const payload: Record<string, unknown> = { textQuery, pageSize };
+  if (regionCode && /^[A-Z]{2}$/.test(regionCode)) {
+    payload.regionCode = regionCode;
   }
 
-  const pageSize = Math.min(Math.max(1, limit), 20);
   const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {
     method: 'POST',
     headers: {
@@ -582,10 +596,7 @@ async function discoverViaGooglePlaces(query: string, niche: string, limit: numb
         'places.businessStatus'
       ].join(',')
     },
-    body: JSON.stringify({
-      textQuery: query,
-      pageSize
-    })
+    body: JSON.stringify(payload)
   });
 
   if (!resp.ok) {
@@ -593,29 +604,62 @@ async function discoverViaGooglePlaces(query: string, niche: string, limit: numb
     throw new Error(`Google Places API error (${resp.status}): ${errText.slice(0, 200)}`);
   }
 
-  const data = (await resp.json()) as {
-    places?: Array<{
-      displayName?: { text?: string };
-      formattedAddress?: string;
-      internationalPhoneNumber?: string;
-      websiteUri?: string;
-      rating?: number;
-      userRatingCount?: number;
-      businessStatus?: string;
-    }>;
-  };
+  const data = (await resp.json()) as { places?: GooglePlaceItem[] };
+  return (data.places || []).filter((p) => !p.businessStatus || p.businessStatus === 'OPERATIONAL');
+}
 
-  return (data.places || [])
-    .filter((p) => !p.businessStatus || p.businessStatus === 'OPERATIONAL')
-    .map((p) => ({
-      companyName: p.displayName?.text || '',
-      website: p.websiteUri || '',
-      niche: niche || query,
-      phone: p.internationalPhoneNumber || '',
-      rating: p.rating ? `${p.rating} (${p.userRatingCount || 0})` : '',
-      address: p.formattedAddress || '',
-      services: niche || query
-    }));
+async function discoverViaGooglePlaces(
+  niche: string,
+  location: string,
+  countryCode: string,
+  limit: number
+): Promise<InputLead[]> {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+  if (!apiKey) {
+    throw new Error('GOOGLE_PLACES_API_KEY_MISSING');
+  }
+
+  const pageSize = Math.min(Math.max(1, limit), 20);
+  const cleanNiche = niche.trim();
+  const cleanLoc = location.trim();
+
+  // Using "<niche> in <location>" prevents Google Places from treating short 2-word queries
+  // (like "Decking Sydney") as a single exact business name match!
+  const candidateQueries: string[] = [];
+  if (cleanNiche && cleanLoc) {
+    candidateQueries.push(`${cleanNiche} in ${cleanLoc}`);
+    candidateQueries.push(`${cleanNiche} services in ${cleanLoc}`);
+    candidateQueries.push(`${cleanNiche} companies in ${cleanLoc}`);
+  } else {
+    candidateQueries.push([cleanNiche, cleanLoc].filter(Boolean).join(' ').trim());
+  }
+
+  const seen = new Map<string, InputLead>();
+  const minTarget = Math.min(pageSize, 10);
+
+  for (const textQuery of candidateQueries) {
+    if (!textQuery) continue;
+    const places = await runPlacesTextQuery(apiKey, textQuery, pageSize, countryCode);
+    for (const p of places) {
+      const lead: InputLead = {
+        companyName: p.displayName?.text || '',
+        website: p.websiteUri || '',
+        niche: cleanNiche || textQuery,
+        phone: p.internationalPhoneNumber || '',
+        rating: p.rating ? `${p.rating} (${p.userRatingCount || 0})` : '',
+        address: p.formattedAddress || cleanLoc,
+        services: cleanNiche || textQuery
+      };
+      const key = normalizeLeadKey(lead);
+      if (key && key !== 'name:' && !seen.has(key)) {
+        seen.set(key, lead);
+      }
+      if (seen.size >= pageSize) break;
+    }
+    if (seen.size >= minTarget) break;
+  }
+
+  return [...seen.values()].slice(0, pageSize);
 }
 
 function normalizeLeadKey(lead: { website?: string; companyName?: string }): string {
@@ -905,7 +949,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ success: false, message: 'Please enter a niche and location.' });
       }
 
-      const discovered = await discoverViaGooglePlaces(query, niche || query, limit);
+      const discovered = await discoverViaGooglePlaces(niche, location, country, limit);
       const enriched = await mapWithConcurrency(discovered, 6, async (lead, idx) => {
         const audit = await auditWebsite(lead.website);
         return enrichLead(lead, audit, country, idx);

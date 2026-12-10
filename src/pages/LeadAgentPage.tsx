@@ -122,6 +122,45 @@ function buildFindFbUrl(companyName: string): string {
   return `https://www.facebook.com/search/pages/?q=${encodeURIComponent(query)}`;
 }
 
+const COUNTRY_LABELS: Record<string, string> = {
+  SG: 'Singapore (SG)',
+  AU: 'Australia (AU)',
+  US: 'USA (US)',
+  GB: 'UK (GB)',
+  MY: 'Malaysia (MY)',
+  IN: 'India (IN)',
+  OTHER: 'Other'
+};
+
+function detectLeadCountry(lead: EnrichedLead): string {
+  const addr = (lead.address || '').toLowerCase();
+  const phone = (lead.phone || '').replace(/\s+/g, '');
+  const web = (lead.website || '').toLowerCase();
+  const adUrl = lead.metaAdLibraryUrl || '';
+
+  if (addr.includes('singapore') || phone.startsWith('+65') || /\.sg(\/|$)/i.test(web)) return 'SG';
+  if (
+    addr.includes('australia') ||
+    /\b(nsw|vic|qld|wa|sa|tas|act|sydney|melbourne|brisbane|perth|adelaide)\b/i.test(addr) ||
+    phone.startsWith('+61') ||
+    /\.au(\/|$)/i.test(web)
+  ) {
+    return 'AU';
+  }
+  if (addr.includes('malaysia') || phone.startsWith('+60') || /\.my(\/|$)/i.test(web)) return 'MY';
+  if (addr.includes('united kingdom') || addr.includes(', uk') || phone.startsWith('+44') || /\.uk(\/|$)/i.test(web)) {
+    return 'GB';
+  }
+  if (addr.includes('india') || phone.startsWith('+91') || /\.in(\/|$)/i.test(web)) return 'IN';
+  if (addr.includes('united states') || addr.includes(', usa') || phone.startsWith('+1')) return 'US';
+
+  const adCountryMatch = adUrl.match(/[?&]country=([A-Z]{2})(?:&|$)/);
+  if (adCountryMatch?.[1] && COUNTRY_LABELS[adCountryMatch[1]]) {
+    return adCountryMatch[1];
+  }
+  return 'OTHER';
+}
+
 function formatShortDate(iso?: string): string {
   if (!iso) return '';
   try {
@@ -253,6 +292,8 @@ export default function LeadAgentPage() {
   // Filtering
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [outreachFilter, setOutreachFilter] = useState<string>('ALL');
+  const [countryFilter, setCountryFilter] = useState<string>('ALL');
+  const [locationFilter, setLocationFilter] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Load saved results & check existing session
@@ -649,6 +690,15 @@ export default function LeadAgentPage() {
     }
   };
 
+  const availableCountries = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const l of leads) {
+      const code = detectLeadCountry(l);
+      counts.set(code, (counts.get(code) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [leads]);
+
   const filteredLeads = useMemo(() => {
     return leads.filter((l) => {
       if (priorityFilter !== 'ALL' && l.priority !== priorityFilter) return false;
@@ -657,6 +707,13 @@ export default function LeadAgentPage() {
       if (outreachFilter === 'CONTACTED' && status === 'NEW') return false;
       if (outreachFilter === 'FOLLOW_UP' && status !== 'FOLLOW_UP') return false;
       if (outreachFilter === 'REPLIED_WON' && status !== 'REPLIED' && status !== 'WON') return false;
+      if (countryFilter !== 'ALL' && detectLeadCountry(l) !== countryFilter) return false;
+      if (locationFilter.trim()) {
+        const loc = locationFilter.trim().toLowerCase();
+        const addrMatch = (l.address || '').toLowerCase().includes(loc);
+        const nameMatch = (l.companyName || '').toLowerCase().includes(loc);
+        if (!addrMatch && !nameMatch) return false;
+      }
       if (searchTerm.trim()) {
         const q = searchTerm.trim().toLowerCase();
         return (
@@ -664,12 +721,13 @@ export default function LeadAgentPage() {
           l.niche.toLowerCase().includes(q) ||
           l.website.toLowerCase().includes(q) ||
           l.email.toLowerCase().includes(q) ||
+          (l.address || '').toLowerCase().includes(q) ||
           (l.notes || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [leads, priorityFilter, outreachFilter, searchTerm]);
+  }, [leads, priorityFilter, outreachFilter, countryFilter, locationFilter, searchTerm]);
 
   const stats = useMemo(() => {
     const contacted = leads.filter((l) => (l.outreachStatus || 'NEW') !== 'NEW').length;
@@ -1250,6 +1308,45 @@ export default function LeadAgentPage() {
               ))}
             </div>
 
+            {/* Country & Location Filter Bar */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-charcoal/5">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50 mr-1">
+                Country / Location:
+              </span>
+              <button
+                type="button"
+                onClick={() => setCountryFilter('ALL')}
+                className={`px-3 py-1 rounded-full font-mono text-[10px] font-semibold transition-all cursor-pointer border ${
+                  countryFilter === 'ALL'
+                    ? 'bg-brand-navy text-brand-yellow border-brand-navy'
+                    : 'bg-brand-purewhite text-brand-charcoal/70 border-brand-charcoal/15 hover:border-brand-navy'
+                }`}
+              >
+                All Countries ({leads.length})
+              </button>
+              {availableCountries.map(([code, count]) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setCountryFilter(code)}
+                  className={`px-3 py-1 rounded-full font-mono text-[10px] font-semibold transition-all cursor-pointer border ${
+                    countryFilter === code
+                      ? 'bg-brand-navy text-brand-yellow border-brand-navy'
+                      : 'bg-brand-purewhite text-brand-charcoal/70 border-brand-charcoal/15 hover:border-brand-navy'
+                  }`}
+                >
+                  {COUNTRY_LABELS[code] || code} ({count})
+                </button>
+              ))}
+              <input
+                type="text"
+                value={locationFilter}
+                onChange={(e) => setLocationFilter(e.target.value)}
+                placeholder="Filter city / suburb (e.g. Sydney, Orchard)..."
+                className="ml-auto w-full sm:w-64 rounded-full border border-brand-charcoal/15 bg-brand-offwhite/60 px-3.5 py-1 text-xs focus:border-brand-navy focus:outline-none"
+              />
+            </div>
+
             {/* Priority Legend */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-brand-charcoal/5 text-[11px] text-brand-charcoal/65">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50">
@@ -1324,10 +1421,18 @@ export default function LeadAgentPage() {
                             <span className="font-mono text-[10px] uppercase bg-brand-navy/5 text-brand-navy px-2 py-0.5 rounded">
                               {lead.niche}
                             </span>
+                            <span className="font-mono text-[10px] font-bold uppercase bg-brand-yellow/25 text-brand-navy px-2 py-0.5 rounded">
+                              {detectLeadCountry(lead)}
+                            </span>
                             {lead.rating && (
                               <span className="text-[11px] text-brand-charcoal/60">★ {lead.rating}</span>
                             )}
                           </div>
+                          {lead.address && (
+                            <div className="text-[10px] text-brand-charcoal/55 mt-1 line-clamp-1" title={lead.address}>
+                              {lead.address}
+                            </div>
+                          )}
                           {lead.website && (
                             <a
                               href={lead.website}
