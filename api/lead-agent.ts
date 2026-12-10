@@ -931,11 +931,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const supabaseReady = Boolean(getSupabaseConfig());
 
   if (action === 'verify') {
+    const hasHunter = Boolean((process.env.HUNTER_API_KEY || '').trim());
+    const hasApollo = Boolean((process.env.APOLLO_API_KEY || '').trim());
     return res.status(200).json({
       success: true,
       googlePlacesConfigured: Boolean(process.env.GOOGLE_PLACES_API_KEY),
       supabaseConfigured: supabaseReady,
-      apolloConfigured: Boolean(process.env.APOLLO_API_KEY)
+      apolloConfigured: hasHunter || hasApollo,
+      enrichProvider: hasHunter ? 'hunter' : hasApollo ? 'apollo' : null
     });
   }
 
@@ -1064,12 +1067,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'enrich') {
+      const hunterKey = (process.env.HUNTER_API_KEY || '').trim();
       const apolloKey = (process.env.APOLLO_API_KEY || '').trim();
-      if (!apolloKey) {
+      if (!hunterKey && !apolloKey) {
         return res.status(400).json({
           success: false,
-          code: 'APOLLO_API_KEY_MISSING',
-          message: 'Apollo.io Free API key is not added in Vercel yet. Add APOLLO_API_KEY in Vercel Environment Variables to unlock 100 free decision-maker enrichments/month.'
+          code: 'ENRICH_API_KEY_MISSING',
+          message:
+            'Add a free HUNTER_API_KEY (full free API access at hunter.io) or paid APOLLO_API_KEY in Vercel Environment Variables to enrich decision-maker emails.'
         });
       }
 
@@ -1087,6 +1092,79 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (!domain && !companyName) {
         return res.status(400).json({ success: false, message: 'Website domain or company name is required to enrich.' });
+      }
+
+      // 1) Prefer Hunter.io if configured (supports full API access on the $0 Free plan!)
+      if (hunterKey) {
+        if (!domain) {
+          return res.status(200).json({
+            success: true,
+            found: false,
+            creditUsed: false,
+            message: 'Hunter requires a company website domain to search personal emails (0 credits used).'
+          });
+        }
+
+        const hunterUrl = `https://api.hunter.io/v2/domain-search?domain=${encodeURIComponent(domain)}&type=personal&limit=5&api_key=${encodeURIComponent(hunterKey)}`;
+        const hunterResp = await fetch(hunterUrl);
+        const hunterData = (await hunterResp.json()) as {
+          data?: {
+            emails?: Array<{
+              value?: string;
+              first_name?: string;
+              last_name?: string;
+              position?: string;
+              seniority?: string;
+              linkedin?: string;
+              phone_number?: string;
+              confidence?: number;
+            }>;
+          };
+          errors?: Array<{ details?: string }>;
+        };
+
+        if (!hunterResp.ok) {
+          const errMsg = hunterData.errors?.[0]?.details || `Hunter API error (${hunterResp.status})`;
+          return res.status(hunterResp.status).json({ success: false, message: errMsg });
+        }
+
+        const emails = hunterData.data?.emails || [];
+        if (emails.length === 0) {
+          return res.status(200).json({
+            success: true,
+            found: false,
+            creditUsed: false,
+            message: `No personal employee emails found in Hunter for ${domain} (0 credits used).`
+          });
+        }
+
+        // Prioritize executive/founder/director/marketing roles, then highest confidence
+        const priorityRank = (pos?: string, sen?: string) => {
+          const p = `${pos || ''} ${sen || ''}`.toLowerCase();
+          if (/(founder|owner|ceo|managing director|director|executive)/.test(p)) return 0;
+          if (/(marketing|growth|head|vp|manager|senior)/.test(p)) return 1;
+          return 2;
+        };
+        const sorted = [...emails].sort((a, b) => {
+          const rDiff = priorityRank(a.position, a.seniority) - priorityRank(b.position, b.seniority);
+          if (rDiff !== 0) return rDiff;
+          return (b.confidence || 0) - (a.confidence || 0);
+        });
+        const best = sorted[0];
+        const decisionMakerName = [best.first_name, best.last_name].filter(Boolean).join(' ') || 'Team Member';
+        const decisionMakerTitle = best.position || best.seniority || 'Decision Maker';
+
+        return res.status(200).json({
+          success: true,
+          found: true,
+          creditUsed: true,
+          provider: 'hunter',
+          decisionMakerName,
+          decisionMakerTitle,
+          personalEmail: best.value || '',
+          linkedinUrl: best.linkedin || '',
+          directPhone: best.phone_number || ''
+        });
       }
 
       const searchPayload: Record<string, unknown> = {

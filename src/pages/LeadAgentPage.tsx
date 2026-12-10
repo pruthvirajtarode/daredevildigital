@@ -322,6 +322,7 @@ export default function LeadAgentPage() {
   const [googlePlacesConfigured, setGooglePlacesConfigured] = useState<boolean | null>(null);
   const [supabaseConfigured, setSupabaseConfigured] = useState<boolean>(false);
   const [apolloConfigured, setApolloConfigured] = useState<boolean>(false);
+  const [enrichProvider, setEnrichProvider] = useState<'hunter' | 'apollo' | null>(null);
   const [apolloCreditsUsed, setApolloCreditsUsed] = useState<number>(() => {
     try {
       return Number(localStorage.getItem(getApolloStorageKey()) || '0') || 0;
@@ -506,6 +507,7 @@ export default function LeadAgentPage() {
       const hasSupabase = Boolean(data.supabaseConfigured);
       setSupabaseConfigured(hasSupabase);
       setApolloConfigured(Boolean(data.apolloConfigured));
+      setEnrichProvider(data.enrichProvider || null);
       setIsUnlocked(true);
       if (!data.googlePlacesConfigured) {
         setActiveTab('audit');
@@ -616,10 +618,14 @@ export default function LeadAgentPage() {
     }
   };
 
+  const monthlyCreditLimit = enrichProvider === 'hunter' ? 25 : APOLLO_MONTHLY_FREE_LIMIT;
+  const reminderThreshold = enrichProvider === 'hunter' ? 20 : APOLLO_REMINDER_THRESHOLD;
+  const providerLabel = enrichProvider === 'hunter' ? 'Hunter Free' : 'Apollo Free';
+
   const handleEnrichDecisionMaker = async (lead: EnrichedLead) => {
-    if (apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT) {
+    if (apolloCreditsUsed >= monthlyCreditLimit) {
       setRunError(
-        `Monthly Apollo free limit (${APOLLO_MONTHLY_FREE_LIMIT}/100) reached. Staying $0 until credits reset next month!`
+        `Monthly ${providerLabel} limit (${apolloCreditsUsed}/${monthlyCreditLimit}) reached. Staying $0 until credits reset next month!`
       );
       return;
     }
@@ -1119,21 +1125,21 @@ export default function LeadAgentPage() {
             <span
               title={
                 apolloConfigured
-                  ? `Apollo.io Free Tier: ${apolloCreditsUsed} of ${APOLLO_MONTHLY_FREE_LIMIT} monthly email credits used`
-                  : 'Add APOLLO_API_KEY in Vercel to unlock 100 free decision-maker enrichments/month'
+                  ? `${providerLabel} Tier: ${apolloCreditsUsed} of ${monthlyCreditLimit} monthly email credits used`
+                  : 'Add free HUNTER_API_KEY in Vercel to unlock 25 free decision-maker enrichments/month'
               }
               className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border ${
                 !apolloConfigured
                   ? 'bg-white/5 text-brand-offwhite/65 border-white/15'
-                  : apolloCreditsUsed >= APOLLO_REMINDER_THRESHOLD
+                  : apolloCreditsUsed >= reminderThreshold
                     ? 'bg-brand-yellow/20 text-brand-yellow border-brand-yellow/50'
                     : 'bg-[#22C55E]/15 text-[#4ADE80] border-[#22C55E]/30'
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
               {apolloConfigured
-                ? `Apollo Free: ${apolloCreditsUsed}/${APOLLO_MONTHLY_FREE_LIMIT}`
-                : 'Apollo Key Not Set'}
+                ? `${providerLabel}: ${apolloCreditsUsed}/${monthlyCreditLimit}`
+                : 'Enrich Key Not Set'}
             </span>
             <button
               type="button"
@@ -1621,14 +1627,14 @@ export default function LeadAgentPage() {
                 <strong className="text-brand-charcoal/70">REVIEW</strong> = Site blocked scan or no website
               </span>
             </div>
-            {/* Apollo Monthly Free-Credit Reminder */}
-            {apolloConfigured && apolloCreditsUsed >= APOLLO_REMINDER_THRESHOLD && (
+            {/* Monthly Free-Credit Reminder */}
+            {apolloConfigured && apolloCreditsUsed >= reminderThreshold && (
               <div className="flex items-center gap-2.5 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>
-                  {apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT
-                    ? `Apollo Free Tier limit reached (${apolloCreditsUsed}/${APOLLO_MONTHLY_FREE_LIMIT} credits this month). Enrich is paused so you stay $0 until the 1st of next month.`
-                    : `Apollo Free Credit Reminder: ${apolloCreditsUsed}/${APOLLO_MONTHLY_FREE_LIMIT} credits used this month (${APOLLO_MONTHLY_FREE_LIMIT - apolloCreditsUsed} left). Stick to top HOT leads to stay free!`}
+                  {apolloCreditsUsed >= monthlyCreditLimit
+                    ? `${providerLabel} limit reached (${apolloCreditsUsed}/${monthlyCreditLimit} credits this month). Enrich is paused so you stay $0 until the 1st of next month.`
+                    : `${providerLabel} Reminder: ${apolloCreditsUsed}/${monthlyCreditLimit} credits used this month (${monthlyCreditLimit - apolloCreditsUsed} left). Stick to top HOT leads to stay free!`}
                 </span>
               </div>
             )}
@@ -1846,9 +1852,9 @@ export default function LeadAgentPage() {
                                   </div>
                                   <button
                                     type="button"
-                                    disabled={isEnriching || apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT}
+                                    disabled={isEnriching || apolloCreditsUsed >= monthlyCreditLimit}
                                     onClick={() => handleEnrichDecisionMaker(lead)}
-                                    title="Use 1 free Apollo credit to find Founder/Director personal email & LinkedIn"
+                                    title={`Use 1 free ${providerLabel} credit to find Founder/Director personal email & LinkedIn`}
                                     className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-700 hover:text-white px-2 py-0.5 font-mono text-[9px] font-bold uppercase transition-colors cursor-pointer disabled:opacity-45"
                                   >
                                     <UserCheck className="w-2.5 h-2.5" />
@@ -2067,9 +2073,9 @@ export default function LeadAgentPage() {
                             </a>
                             <button
                               type="button"
-                              disabled={enrichingId === lead.id || apolloCreditsUsed >= APOLLO_MONTHLY_FREE_LIMIT}
+                              disabled={enrichingId === lead.id || apolloCreditsUsed >= monthlyCreditLimit}
                               onClick={() => handleEnrichDecisionMaker(lead)}
-                              title="Use 1 free Apollo credit to find Founder/Director personal email & LinkedIn"
+                              title={`Use 1 free ${providerLabel} credit to find Founder/Director personal email & LinkedIn`}
                               className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-700 hover:text-white transition-all px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer disabled:opacity-45"
                             >
                               <UserCheck className="w-3 h-3" />
