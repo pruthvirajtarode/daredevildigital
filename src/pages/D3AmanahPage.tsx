@@ -204,14 +204,14 @@ export default function D3AmanahPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
             >
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-white leading-[1.12]">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-brand-purewhite leading-[1.1]">
                 Stop Drowning in Qurban Admin.{' '}
                 <span className="text-brand-yellow">
                   Run Your Entire Operation on Autopilot.
                 </span>
               </h1>
 
-              <p className="mt-6 text-base sm:text-lg text-white/85 leading-relaxed max-w-xl">
+              <p className="mt-6 text-lg md:text-xl text-brand-offwhite/85 leading-relaxed max-w-xl">
                 D3 Amanah gives your agency a conversion ready booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self serve Participant Portal, built to get you fully operational by March 2027 ahead of Hari Raya Haji.
               </p>
 
@@ -297,13 +297,13 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
               THE PROBLEM
             </p>
-            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight">
+            <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
               Every Dhul Hijjah, Growth Breaks Your Back Office
             </h2>
-            <p className="mt-4 text-base sm:text-lg text-brand-charcoal/80 leading-relaxed">
+            <p className="mt-6 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
               Your demand grows every year, but if you are still running bookings through Google Forms, PayNow screenshot verification, and manual WhatsApp replies, peak season turns into an administrative nightmare.
             </p>
           </motion.div>
@@ -319,15 +319,15 @@ export default function D3AmanahPage() {
                   viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.45, delay: idx * 0.08 }}
                   whileHover={{ y: -6 }}
-                  className="rounded-2xl border border-brand-charcoal/10 bg-brand-offwhite p-7 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
+                  className="rounded-3xl border border-brand-charcoal/10 bg-brand-offwhite p-8 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
                 >
                   <div className="h-12 w-12 rounded-xl bg-brand-burgundy/10 text-brand-burgundy flex items-center justify-center mb-5">
                     <Icon className="h-6 w-6" />
                   </div>
-                  <h3 className="font-heading text-xl font-bold text-brand-navy mb-3">
+                  <h3 className="font-display text-xl lg:text-2xl font-bold text-brand-navy mb-3">
                     {card.title}
                   </h3>
-                  <p className="text-sm sm:text-base text-brand-charcoal/80 leading-relaxed">
+                  <p className="text-base text-brand-charcoal/80 leading-relaxed">
                     {card.body}
                   </p>
                 </motion.div>
@@ -338,7 +338,7 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 2: THE GAP */}
-      <section className="py-16 lg:py-20 bg-brand-navy text-white">
+      <section className="py-16 lg:py-20 bg-brand-navy text-brand-offwhite">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -347,14 +347,14 @@ export default function D3AmanahPage() {
             transition={{ duration: 0.5 }}
             className="rounded-3xl border border-white/10 bg-white/5 p-8 sm:p-12 lg:p-14"
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-yellow mb-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-yellow mb-4">
               THE GAP
             </p>
-            <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight max-w-3xl">
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-purewhite tracking-tight leading-[1.1] max-w-3xl">
               Why Generic Websites & Spreadsheets Fail Qurban Agencies
             </h2>
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 space-y-4 text-base sm:text-lg text-white/85 leading-relaxed">
+              <div className="lg:col-span-7 space-y-4 text-lg text-brand-offwhite/85 leading-relaxed">
                 <p>
                   Standard online store builders and generic CRMs were not built for Islamic fulfilment. They do not understand 1/7th cow share pooling, multi name Niyah lists, installment cutoffs before slaughter day, or overseas farm ear tag verification.
                 </p>
@@ -397,13 +397,13 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
               END TO END PLATFORM
             </p>
-            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight">
+            <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
               One Platform. From First Website Click to Verified QR Certificate.
             </h2>
-            <p className="mt-4 text-base sm:text-lg text-brand-charcoal/80 leading-relaxed">
+            <p className="mt-6 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
               Whether you need a complete booking website launched from scratch or want to plug a powerhouse backend into your existing brand, D3 Amanah automates the entire lifecycle.
             </p>
           </motion.div>
@@ -468,7 +468,7 @@ export default function D3AmanahPage() {
                           Module {tab.step}
                         </span>
                         <h3
-                          className={`font-heading text-base sm:text-lg font-bold mt-0.5 ${
+                          className={`font-display text-base sm:text-lg font-bold mt-0.5 ${
                             isSelected ? 'text-white' : 'text-brand-navy'
                           }`}
                         >
@@ -562,10 +562,10 @@ export default function D3AmanahPage() {
                   <Sliders className="h-4 w-4" />
                   <span>INTERACTIVE SEASONAL IMPACT ESTIMATOR</span>
                 </div>
-                <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white">
+                <h2 className="font-display text-3xl sm:text-4xl font-bold text-brand-purewhite tracking-tight leading-[1.15]">
                   See How Much Peak Season Admin You Eliminate
                 </h2>
-                <p className="mt-2 text-sm text-white/75">
+                <p className="mt-2 text-base text-brand-offwhite/80">
                   Slide to match your agency's annual Qurban & Aqiqah share volume.
                 </p>
               </div>
@@ -573,7 +573,7 @@ export default function D3AmanahPage() {
                 <p className="text-[11px] uppercase tracking-wider text-white/70 font-bold">
                   Annual Shares
                 </p>
-                <p className="font-heading text-3xl font-extrabold text-brand-yellow">
+                <p className="font-display text-3xl font-bold text-brand-yellow">
                   {shareVolume.toLocaleString()}
                 </p>
               </div>
@@ -588,7 +588,7 @@ export default function D3AmanahPage() {
                 value={shareVolume}
                 onChange={(e) => setShareVolume(Number(e.target.value))}
                 aria-label="Annual Qurban and Aqiqah share volume"
-                className="w-full h-2.5 rounded-full appearance-none bg-white/20 accent-[#F8CE1B] cursor-pointer"
+                className="w-full h-2.5 rounded-full appearance-none bg-white/20 accent-[#F5C400] cursor-pointer"
               />
               <div className="flex justify-between text-[11px] font-semibold text-white/60 mt-2">
                 <span>100 shares</span>
@@ -603,10 +603,10 @@ export default function D3AmanahPage() {
                 <p className="text-xs font-bold uppercase tracking-wider text-white/70">
                   Admin Hours Saved
                 </p>
-                <p className="font-heading text-3xl font-extrabold text-brand-yellow mt-1">
+                <p className="font-display text-3xl font-bold text-brand-yellow mt-1">
                   {adminHoursSaved.toLocaleString()} hrs
                 </p>
-                <p className="text-xs text-white/70 mt-1">
+                <p className="text-xs text-white/75 mt-1">
                   Zero spreadsheet & PayNow chasing
                 </p>
               </div>
@@ -614,10 +614,10 @@ export default function D3AmanahPage() {
                 <p className="text-xs font-bold uppercase tracking-wider text-white/70">
                   WhatsApp DMs Eliminated
                 </p>
-                <p className="font-heading text-3xl font-extrabold text-emerald-300 mt-1">
+                <p className="font-display text-3xl font-bold text-emerald-300 mt-1">
                   {whatsappDmsAvoided.toLocaleString()}+
                 </p>
-                <p className="text-xs text-white/70 mt-1">
+                <p className="text-xs text-white/75 mt-1">
                   Handled by Portal & auto alerts
                 </p>
               </div>
@@ -625,10 +625,10 @@ export default function D3AmanahPage() {
                 <p className="text-xs font-bold uppercase tracking-wider text-white/70">
                   Auto QR Certificates
                 </p>
-                <p className="font-heading text-3xl font-extrabold text-white mt-1">
+                <p className="font-display text-3xl font-bold text-white mt-1">
                   {autoCertificates.toLocaleString()} PDFs
                 </p>
-                <p className="text-xs text-white/70 mt-1">
+                <p className="text-xs text-white/75 mt-1">
                   Delivered instantly with zero typos
                 </p>
               </div>
@@ -647,16 +647,16 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
               AT A GLANCE COMPARISON
             </p>
-            <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight">
+            <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
               Before vs. After D3 Amanah
             </h2>
           </motion.div>
 
           {/* Desktop Comparison Table */}
-          <div className="hidden md:block rounded-2xl border border-brand-navy/10 overflow-hidden shadow-lg bg-white">
+          <div className="hidden md:block rounded-3xl border border-brand-navy/10 overflow-hidden shadow-lg bg-white">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-brand-navy text-white">
@@ -674,18 +674,18 @@ export default function D3AmanahPage() {
               <tbody className="divide-y divide-brand-charcoal/10">
                 {comparisonRows.map((row) => (
                   <tr key={row.task} className="hover:bg-brand-offwhite/70 transition-colors">
-                    <td className="py-5 px-6 font-heading font-bold text-brand-navy text-sm">
+                    <td className="py-5 px-6 font-display font-bold text-brand-navy text-base">
                       {row.task}
                     </td>
-                    <td className="py-5 px-6 text-sm text-brand-charcoal/75">
+                    <td className="py-5 px-6 text-base text-brand-charcoal/75">
                       <div className="flex items-start gap-2.5">
-                        <XCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
+                        <XCircle className="h-5 w-5 text-rose-500 shrink-0 mt-0.5" />
                         <span>{row.oldWay}</span>
                       </div>
                     </td>
-                    <td className="py-5 px-6 text-sm font-semibold text-brand-navy bg-brand-yellow/10">
+                    <td className="py-5 px-6 text-base font-semibold text-brand-navy bg-brand-yellow/10">
                       <div className="flex items-start gap-2.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
                         <span>{row.d3Way}</span>
                       </div>
                     </td>
@@ -702,7 +702,7 @@ export default function D3AmanahPage() {
                 key={row.task}
                 className="rounded-2xl border border-brand-navy/10 bg-white p-5 shadow-sm space-y-3"
               >
-                <h3 className="font-heading text-base font-extrabold text-brand-navy">
+                <h3 className="font-display text-lg font-bold text-brand-navy">
                   {row.task}
                 </h3>
                 <div className="flex items-start gap-2.5 text-sm text-brand-charcoal/75">
@@ -729,51 +729,59 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* SECTION 5: SINGAPORE TRUST & URGENCY CLOSER + DEMO FORM */}
+      {/* SECTION 5: SINGAPORE TRUST & URGENCY CLOSER + DEMO FORM (Light background so it contrasts cleanly with the Navy Footer) */}
       <section
         id="amanah-demo"
-        className="py-16 lg:py-24 bg-brand-navy text-white relative overflow-hidden"
+        className="py-16 lg:py-24 bg-brand-purewhite border-t border-brand-charcoal/5"
       >
-        <div className="mx-auto max-w-5xl px-6 lg:px-8 text-center">
-          <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
-            Get Ready for Hari Raya Haji{' '}
-            <span className="text-brand-yellow">(May 17, 2027)</span>, Without the Chaos.
-          </h2>
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+            className="rounded-3xl bg-brand-navy text-brand-offwhite px-6 py-12 sm:px-12 sm:py-16 text-center shadow-2xl"
+          >
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-brand-purewhite max-w-4xl mx-auto">
+              Get Ready for Hari Raya Haji{' '}
+              <span className="text-brand-yellow">(May 17, 2027)</span>, Without the Chaos.
+            </h2>
 
-          <p className="mt-5 text-base sm:text-lg text-white/85 leading-relaxed max-w-3xl mx-auto">
-            We are onboarding a select group of Singapore & Malaysia Qurban & Aqiqah agencies by March 2027, giving your team plenty of time for website setup, WhatsApp Business approval, and test runs before peak campaign launch.
-          </p>
-
-          <div className="mt-8 flex flex-col items-center">
-            <motion.a
-              href={WHATSAPP_DEMO_URL}
-              target="_blank"
-              rel="noreferrer"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-brand-yellow px-8 py-4 text-base font-extrabold text-brand-navy shadow-lg hover:bg-white transition-colors"
-            >
-              <span>Schedule Your 15 Min Demo</span>
-              <ArrowRight className="h-5 w-5 shrink-0" />
-            </motion.a>
-            <p className="mt-3 text-xs sm:text-sm text-white/70">
-              No obligation. See the live admin dashboard, WhatsApp automation, and Participant Portal in action.
+            <p className="mt-6 text-lg md:text-xl text-brand-offwhite/85 leading-relaxed max-w-3xl mx-auto">
+              We are onboarding a select group of Singapore & Malaysia Qurban & Aqiqah agencies by March 2027, giving your team plenty of time for website setup, WhatsApp Business approval, and test runs before peak campaign launch.
             </p>
-          </div>
-        </div>
 
-        {/* Embedded Demo Intake Form */}
-        <div className="mx-auto max-w-4xl px-6 lg:px-8 mt-14">
-          <div className="rounded-3xl bg-brand-offwhite text-brand-charcoal p-4 sm:p-8 shadow-2xl">
-            <div className="text-center mb-6">
-              <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy">
-                MARCH 2027 ONBOARDING APPLICATION
+            <div className="mt-8 flex flex-col items-center">
+              <motion.a
+                href={WHATSAPP_DEMO_URL}
+                target="_blank"
+                rel="noreferrer"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-brand-yellow px-8 py-4 text-base font-bold text-brand-navy shadow-lg hover:bg-brand-purewhite transition-colors"
+              >
+                <span>Schedule Your 15 Min Demo</span>
+                <ArrowRight className="h-5 w-5 shrink-0" />
+              </motion.a>
+              <p className="mt-4 text-sm text-brand-offwhite/75">
+                No obligation. See the live admin dashboard, WhatsApp automation, and Participant Portal in action.
               </p>
-              <h3 className="font-heading text-2xl font-extrabold text-brand-navy mt-1">
-                Prefer Email? Request Your Live Walkthrough Below
-              </h3>
             </div>
-            <ContactForm funnel="amanah" />
+          </motion.div>
+
+          {/* Embedded Demo Intake Form on clean off-white card against pure-white section */}
+          <div className="mx-auto max-w-4xl mt-14">
+            <div className="rounded-3xl bg-brand-offwhite border border-brand-charcoal/10 text-brand-charcoal p-6 sm:p-10 shadow-sm">
+              <div className="text-center mb-8">
+                <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
+                  MARCH 2027 ONBOARDING APPLICATION
+                </p>
+                <h3 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy tracking-tight">
+                  Prefer Email? Request Your Live Walkthrough Below
+                </h3>
+              </div>
+              <ContactForm funnel="amanah" />
+            </div>
           </div>
         </div>
       </section>
