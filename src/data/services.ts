@@ -14,7 +14,7 @@ export const services: Service[] = [
     id: '01',
     title: 'CRM & AUTOMATION',
     slug: 'crm-automation',
-    image: '/images/crm_automation.svg',
+    image: '/images/crm_automation.png',
     description:
       'Build a closed-loop sales CRM that captures every lead, automates instant follow-ups across WhatsApp and email, and feeds real buyer outcomes back into your ad platforms.',
     capabilities: [
