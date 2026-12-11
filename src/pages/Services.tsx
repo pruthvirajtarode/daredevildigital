@@ -36,7 +36,7 @@ export default function Services() {
               Core Digital Capabilities
             </h2>
             <p className="text-brand-charcoal/80 text-lg">
-              We help ambitious brands construct cohesive digital presences through active social channels, analytics structures, content pipelines, and custom web builds.
+              We help ambitious brands construct cohesive digital presences through closed-loop CRM systems, active social channels, analytics structures, content pipelines, and custom web builds.
             </p>
           </div>
 
@@ -86,14 +86,7 @@ export default function Services() {
                   whileTap="active"
                 >
                   <motion.img 
-                    src={[
-                      '/images/chatgpt_ads.png',
-                      '/images/proper_social.jpg',
-                      '/images/proper_coaching2.jpg',
-                      '/images/unsplash_analytics.jpg',
-                      '/images/proper_content2.jpg',
-                      '/images/proper_webdev2.jpg'
-                    ][index]}
+                    src={service.image}
                     alt={service.title} 
                     className="absolute inset-0 w-full h-full object-cover"
                     variants={{

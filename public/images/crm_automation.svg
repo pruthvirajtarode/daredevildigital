@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A085F"/>
+      <stop offset="55%" stop-color="#080652"/>
+      <stop offset="100%" stop-color="#19083F"/>
+    </linearGradient>
+    <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F8CE1B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#F8CE1B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBurgundy" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#800E36" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#800E36" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="panelGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="goldBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F8CE1B"/>
+      <stop offset="100%" stop-color="#FFE46B"/>
+    </linearGradient>
+    <linearGradient id="flowLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F8CE1B" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#F8CE1B" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#4ADE80" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Studio Navy Background -->
+  <rect width="800" height="600" fill="url(#bg)"/>
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1">
+    <path d="M0 100 H800 M0 200 H800 M0 300 H800 M0 400 H800 M0 500 H800"/>
+    <path d="M100 0 V600 M200 0 V600 M300 0 V600 M400 0 V600 M500 0 V600 M600 0 V600 M700 0 V600"/>
+  </g>
+
+  <!-- Ambient lighting glows -->
+  <circle cx="620" cy="140" r="240" fill="url(#glowGold)"/>
+  <circle cx="170" cy="480" r="260" fill="url(#glowBurgundy)"/>
+
+  <!-- Main Glassmorphic CRM Pipeline Frame -->
+  <rect x="74" y="84" width="652" height="412" rx="28" fill="url(#panelGlass)" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- Top Bar inside CRM Window -->
+  <rect x="74" y="84" width="652" height="54" rx="28" fill="#FFFFFF" fill-opacity="0.06"/>
+  <rect x="74" y="114" width="652" height="24" fill="#FFFFFF" fill-opacity="0.06"/>
+  <line x1="74" y1="138" x2="726" y2="138" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
+  <!-- Window dots -->
+  <circle cx="106" cy="111" r="5" fill="#F8CE1B"/>
+  <circle cx="124" cy="111" r="5" fill="#FFFFFF" fill-opacity="0.35"/>
+  <circle cx="142" cy="111" r="5" fill="#FFFFFF" fill-opacity="0.2"/>
+  <!-- Top pill badge -->
+  <rect x="556" y="99" width="144" height="24" rx="12" fill="#22C55E" fill-opacity="0.18" stroke="#4ADE80" stroke-opacity="0.45"/>
+  <circle cx="572" cy="111" r="4" fill="#4ADE80"/>
+  <rect x="584" y="108" width="98" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.75"/>
+
+  <!-- COLUMN 1: LEAD LANDED -->
+  <g transform="translate(102, 160)">
+    <rect width="182" height="308" rx="18" fill="#06043A" fill-opacity="0.65" stroke="#FFFFFF" stroke-opacity="0.12"/>
+    <rect x="14" y="16" width="88" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.8"/>
+    <rect x="142" y="12" width="26" height="16" rx="8" fill="#F8CE1B" fill-opacity="0.2"/>
+    <rect x="149" y="18" width="12" height="4" rx="2" fill="#F8CE1B"/>
+
+    <!-- Card 1A -->
+    <rect x="14" y="42" width="154" height="74" rx="12" fill="#FFFFFF" fill-opacity="0.1" stroke="#F8CE1B" stroke-opacity="0.45"/>
+    <rect x="26" y="56" width="92" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.9"/>
+    <rect x="26" y="71" width="66" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.4"/>
+    <rect x="26" y="88" width="44" height="14" rx="7" fill="#F8CE1B"/>
+    <rect x="116" y="91" width="40" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.25"/>
+
+    <!-- Card 1B -->
+    <rect x="14" y="128" width="154" height="70" rx="12" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.12"/>
+    <rect x="26" y="142" width="108" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.75"/>
+    <rect x="26" y="157" width="76" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.3"/>
+    <rect x="26" y="172" width="52" height="12" rx="6" fill="#800E36" fill-opacity="0.7"/>
+
+    <!-- Card 1C -->
+    <rect x="14" y="210" width="154" height="70" rx="12" fill="#FFFFFF" fill-opacity="0.05" stroke="#FFFFFF" stroke-opacity="0.09"/>
+    <rect x="26" y="224" width="84" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.6"/>
+    <rect x="26" y="239" width="62" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.25"/>
+    <rect x="26" y="254" width="46" height="12" rx="6" fill="#FFFFFF" fill-opacity="0.15"/>
+  </g>
+
+  <!-- COLUMN 2: AUTOMATED FOLLOW-UP / CALL BOOKED -->
+  <g transform="translate(309, 160)">
+    <rect width="182" height="308" rx="18" fill="#06043A" fill-opacity="0.65" stroke="#FFFFFF" stroke-opacity="0.12"/>
+    <rect x="14" y="16" width="96" height="8" rx="4" fill="#F8CE1B"/>
+    <rect x="142" y="12" width="26" height="16" rx="8" fill="#FFFFFF" fill-opacity="0.12"/>
+    <rect x="149" y="18" width="12" height="4" rx="2" fill="#FFFFFF"/>
+
+    <!-- Card 2A (Highlighted Active Card) -->
+    <rect x="14" y="42" width="154" height="86" rx="12" fill="#FFFFFF" fill-opacity="0.15" stroke="#F8CE1B" stroke-width="1.5"/>
+    <rect x="26" y="56" width="102" height="8" rx="4" fill="#FFFFFF"/>
+    <rect x="26" y="72" width="74" height="5" rx="2.5" fill="#F8CE1B" fill-opacity="0.85"/>
+    <circle cx="34" cy="102" r="9" fill="#25D366" fill-opacity="0.25" stroke="#4ADE80"/>
+    <circle cx="58" cy="102" r="9" fill="#38BDF8" fill-opacity="0.25" stroke="#38BDF8"/>
+    <circle cx="82" cy="102" r="9" fill="#F8CE1B" fill-opacity="0.25" stroke="#F8CE1B"/>
+    <rect x="114" y="96" width="42" height="12" rx="6" fill="url(#goldBar)"/>
+
+    <!-- Card 2B -->
+    <rect x="14" y="140" width="154" height="72" rx="12" fill="#FFFFFF" fill-opacity="0.07" stroke="#FFFFFF" stroke-opacity="0.12"/>
+    <rect x="26" y="154" width="96" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.8"/>
+    <rect x="26" y="169" width="68" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.35"/>
+    <rect x="26" y="185" width="54" height="12" rx="6" fill="#38BDF8" fill-opacity="0.35"/>
+  </g>
+
+  <!-- COLUMN 3: CLOSED WON & CAPI SYNCED -->
+  <g transform="translate(516, 160)">
+    <rect width="182" height="308" rx="18" fill="#06043A" fill-opacity="0.65" stroke="#4ADE80" stroke-opacity="0.3"/>
+    <rect x="14" y="16" width="84" height="8" rx="4" fill="#4ADE80"/>
+    <rect x="142" y="12" width="26" height="16" rx="8" fill="#22C55E" fill-opacity="0.25"/>
+    <rect x="149" y="18" width="12" height="4" rx="2" fill="#4ADE80"/>
+
+    <!-- Card 3A (Closed Deal) -->
+    <rect x="14" y="42" width="154" height="86" rx="12" fill="#22C55E" fill-opacity="0.14" stroke="#4ADE80" stroke-opacity="0.65" stroke-width="1.5"/>
+    <circle cx="148" cy="62" r="10" fill="#22C55E"/>
+    <path d="M143.5 62 L146.8 65.2 L153 58.8" stroke="#06043A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="26" y="56" width="98" height="8" rx="4" fill="#FFFFFF"/>
+    <rect x="26" y="72" width="70" height="5" rx="2.5" fill="#4ADE80"/>
+    <rect x="26" y="94" width="64" height="18" rx="9" fill="#F8CE1B"/>
+    <rect x="38" y="101" width="40" height="4" rx="2" fill="#080652"/>
+
+    <!-- Card 3B -->
+    <rect x="14" y="140" width="154" height="74" rx="12" fill="#FFFFFF" fill-opacity="0.08" stroke="#4ADE80" stroke-opacity="0.3"/>
+    <rect x="26" y="154" width="92" height="7" rx="3.5" fill="#FFFFFF" fill-opacity="0.85"/>
+    <rect x="26" y="169" width="62" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.4"/>
+    <rect x="26" y="186" width="58" height="14" rx="7" fill="#22C55E" fill-opacity="0.3"/>
+  </g>
+
+  <!-- Glowing Automation Flow Arrows Across Columns -->
+  <path d="M270 238 C290 238, 294 238, 323 238" stroke="url(#flowLine)" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 5"/>
+  <circle cx="270" cy="238" r="5" fill="#F8CE1B"/>
+  <circle cx="323" cy="238" r="5" fill="#F8CE1B"/>
+
+  <path d="M477 244 C497 244, 501 244, 530 244" stroke="url(#flowLine)" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 5"/>
+  <circle cx="477" cy="244" r="5" fill="#F8CE1B"/>
+  <circle cx="530" cy="244" r="5" fill="#4ADE80"/>
+
+  <!-- Closed-Loop CAPI Feedback Arc at Bottom -->
+  <path d="M607 496 C607 552, 193 552, 193 496" stroke="url(#flowLine)" stroke-width="2.5" stroke-dasharray="8 6" fill="none"/>
+  <circle cx="400" cy="538" r="16" fill="#080652" stroke="#F8CE1B" stroke-width="2"/>
+  <path d="M394 538 H406 M402 533 L407 538 L402 543" stroke="#F8CE1B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

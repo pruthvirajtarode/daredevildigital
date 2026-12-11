@@ -95,13 +95,13 @@ export default function ServiceDetail() {
             <div>
               <h3 className="text-xl font-bold text-brand-burgundy uppercase tracking-widest mb-4">The Challenge</h3>
               <p className="text-lg leading-relaxed text-brand-charcoal/80">
-                Most businesses struggle to maintain a consistent, high quality digital presence. Without a clear strategy, marketing efforts become fragmented, inconsistent, and fail to generate a meaningful return on investment.
+                {service.challenge || 'Most businesses struggle to maintain a consistent, high quality digital presence. Without a clear strategy, marketing efforts become fragmented, inconsistent, and fail to generate a meaningful return on investment.'}
               </p>
             </div>
             <div>
               <h3 className="text-xl font-bold text-brand-navy uppercase tracking-widest mb-4">The Solution</h3>
               <p className="text-lg leading-relaxed text-brand-charcoal/80">
-                We build integrated digital systems. By combining strategy, creative execution, and data analytics, we ensure every touchpoint works together to build trust and drive conversions for your brand.
+                {service.solution || 'We build integrated digital systems. By combining strategy, creative execution, and data analytics, we ensure every touchpoint works together to build trust and drive conversions for your brand.'}
               </p>
             </div>
           </div>

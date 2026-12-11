@@ -21,6 +21,7 @@ const routes = [
   '/blueprint',
   '/faq',
   '/services/performance-marketing',
+  '/services/crm-automation',
   '/services/chatgpt-ads',
   '/services/social-media-management',
   '/services/social-media-coaching',

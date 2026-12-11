@@ -47,6 +47,7 @@ const funnelMetaConfig: Record<FunnelType, {
 const servicesOptions = [
   'Signal Audit',
   'Blueprint',
+  'CRM & Automation',
   'Social Media Management',
   'Social Media Marketing',
   'Social Media Coaching',
