@@ -94,7 +94,9 @@ export default function Services() {
                     }}
                     transition={{ duration: 0.7, ease: "easeOut" }}
                   />
-                  <div className="absolute inset-0 bg-brand-navy/10 mix-blend-multiply" />
+                  {service.slug !== 'crm-automation' && (
+                    <div className="absolute inset-0 bg-brand-navy/10 mix-blend-multiply" />
+                  )}
                 </motion.div>
               </motion.div>
             ))}
