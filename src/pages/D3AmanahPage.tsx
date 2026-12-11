@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,11 +14,12 @@ import {
   FileWarning,
   Users,
   Calendar,
-  Download,
-  Check,
   Building2,
   Lock,
   Layers,
+  Maximize2,
+  X,
+  Sliders,
 } from 'lucide-react';
 import SEO from '../components/ui/SEO';
 import ContactForm from '../components/sections/ContactForm';
@@ -33,6 +35,8 @@ interface PlatformTab {
   subtitle: string;
   description: string;
   callout: string;
+  image: string;
+  alt: string;
   icon: typeof Globe;
 }
 
@@ -44,8 +48,10 @@ const platformTabs: PlatformTab[] = [
     title: 'Instant Agency Website & Order Creation',
     subtitle: "Don't have a website? We launch yours for you.",
     description:
-      'Get a fast, mobile-first Qurban & Aqiqah storefront under your own brand, complete with multi-country packages (Indonesia, Australia, Cambodia, Palestine & more), whole animals or 1/7th shares, and multi-name Niyah capture at checkout. Walk-in or phone orders can also be logged by staff in seconds.',
-    callout: 'Live multi-country stock & 1/7th share auto-locking',
+      'Get a fast, mobile first Qurban & Aqiqah storefront under your own brand, complete with multi country packages (Indonesia, Australia, Cambodia, Palestine & more), whole animals or 1/7th shares, and multi name Niyah capture at checkout. Walk in or phone orders can also be logged by staff in seconds.',
+    callout: 'Live multi country stock & 1/7th share auto locking',
+    image: '/images/amanah-storefront.png',
+    alt: 'D3 Amanah branded booking storefront and 1/7th cow share pool locking screen',
     icon: Globe,
   },
   {
@@ -53,10 +59,12 @@ const platformTabs: PlatformTab[] = [
     step: '02',
     shortTitle: 'Payment Dashboard',
     title: 'Payment & Installment Dashboard',
-    subtitle: 'Real-time visibility into every dollar collected and pending.',
+    subtitle: 'Real time visibility into every dollar collected and pending.',
     description:
       'Track full payments and flexible installment plans in one clean ledger. See paid vs. outstanding balances at a glance, reconcile PayNow and online payments without manual spreadsheet matching, and automatically release unpaid slots before your slaughter cutoff.',
-    callout: 'Auto-tracks deposits, balances & due dates',
+    callout: 'Auto tracks deposits, balances & due dates',
+    image: '/images/amanah-payments.png',
+    alt: 'D3 Amanah real time payment and installment reconciliation dashboard',
     icon: CreditCard,
   },
   {
@@ -66,30 +74,36 @@ const platformTabs: PlatformTab[] = [
     title: 'Official WhatsApp Business Automation',
     subtitle: 'Keep participants informed automatically from your own number.',
     description:
-      'Connect your official WhatsApp Business API to send instant order confirmations, installment reminders, payment receipts, and slaughter completion alerts automatically. Zero copy-pasting. Zero missed follow-ups.',
+      'Connect your official WhatsApp Business API to send instant order confirmations, installment reminders, payment receipts, and slaughter completion alerts automatically. Zero copy pasting. Zero missed follow ups.',
     callout: 'Sent automatically from your verified agency WhatsApp',
+    image: '/images/amanah-whatsapp.png',
+    alt: 'D3 Amanah official WhatsApp Business automation workflow and message preview',
     icon: MessageSquare,
   },
   {
     id: 'portal',
     step: '04',
     shortTitle: 'Participant Portal',
-    title: 'Self-Serve Participant Portal',
+    title: 'Self Serve Participant Portal',
     subtitle: 'Cut inbound support messages by up to 80%.',
     description:
       'Every participant who signs up automatically gets access to their personal Participant Portal. They can log in anytime to view their registered Niyah names, check installment balances, pay remaining dues, track livestock status, and download their official receipts and certificates.',
-    callout: '24/7 self-serve tracking for every participant',
+    callout: '24/7 self serve tracking for every participant',
+    image: '/images/amanah-portal.png',
+    alt: 'D3 Amanah self serve mobile Participant Portal showing order status and downloads',
     icon: Smartphone,
   },
   {
     id: 'certificates',
     step: '05',
     shortTitle: 'QR Certificates',
-    title: 'Automated Farm-to-QR Certificate Generation',
+    title: 'Automated Farm to QR Certificate Generation',
     subtitle: 'Turn overseas slaughter proof into branded PDFs in seconds.',
     description:
-      "Once your field team logs the ear tag and slaughter completion, D3 Amanah automatically generates a personalized, tamper-proof QR PDF Certificate with the participant's exact Niyah details and delivers it directly to their Participant Portal and WhatsApp.",
+      "Once your field team logs the ear tag and slaughter completion, D3 Amanah automatically generates a personalized, tamper proof QR PDF Certificate with the participant's exact Niyah details and delivers it directly to their Participant Portal and WhatsApp.",
     callout: 'Zero manual formatting, scannable QR verification',
+    image: '/images/amanah-certificate.png',
+    alt: 'D3 Amanah farm slaughter verification to branded QR PDF certificate preview',
     icon: QrCode,
   },
 ];
@@ -103,11 +117,11 @@ const problemCards = [
   {
     icon: MessageSquare,
     title: 'Endless "Any Update?" WhatsApp Messages',
-    body: 'Without a self-serve status tracker, hundreds of participants message your hotline asking if their payment cleared, which country their animal is assigned to, or when their certificate is ready.',
+    body: 'Without a self serve status tracker, hundreds of participants message your hotline asking if their payment cleared, which country their animal is assigned to, or when their certificate is ready.',
   },
   {
     icon: FileWarning,
-    title: 'Last-Minute Certificate Bottlenecks',
+    title: 'Last Minute Certificate Bottlenecks',
     body: 'Manually typing participant Niyah names into Canva or Word templates after overseas slaughter leads to spelling mistakes, delays, and exhausted staff.',
   },
 ];
@@ -131,435 +145,30 @@ const comparisonRows = [
   {
     task: 'Stock & Quotas',
     oldWay: 'Risk of overselling 1/7th shares across countries',
-    d3Way: 'Real-time atomic quota locking per slaughter country',
+    d3Way: 'Real time atomic quota locking per slaughter country',
   },
   {
     task: 'Certificates',
-    oldWay: 'Hours of manual editing & emailing PDFs post-Raya',
-    d3Way: 'Auto-generated QR PDF certificates delivered instantly',
+    oldWay: 'Hours of manual editing & emailing PDFs post Raya',
+    d3Way: 'Auto generated QR PDF certificates delivered instantly',
   },
 ];
 
 const WHATSAPP_DEMO_URL = `${contact.whatsapp}?text=${encodeURIComponent(
-  'Hi Daredevil Digital, I would like to book a 15-min live walkthrough of D3 Amanah for our Qurban & Aqiqah operations (2027 Cohort).'
+  'Hi Daredevil Digital, I would like to book a 15 min live walkthrough of D3 Amanah for our Qurban & Aqiqah operations (2027 Cohort).'
 )}`;
-
-function MiniQrSvg({ className = 'w-12 h-12' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 36 36"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect width="36" height="36" rx="4" fill="#FFFFFF" />
-      <rect x="3" y="3" width="10" height="10" rx="1.5" stroke="#080652" strokeWidth="2.2" />
-      <rect x="6" y="6" width="4" height="4" fill="#080652" />
-      <rect x="23" y="3" width="10" height="10" rx="1.5" stroke="#080652" strokeWidth="2.2" />
-      <rect x="26" y="6" width="4" height="4" fill="#080652" />
-      <rect x="3" y="23" width="10" height="10" rx="1.5" stroke="#080652" strokeWidth="2.2" />
-      <rect x="6" y="26" width="4" height="4" fill="#080652" />
-      <rect x="16" y="4" width="3" height="3" fill="#080652" />
-      <rect x="16" y="10" width="3" height="6" fill="#080652" />
-      <rect x="4" y="16" width="6" height="3" fill="#080652" />
-      <rect x="13" y="16" width="6" height="3" fill="#080652" />
-      <rect x="22" y="16" width="4" height="4" fill="#080652" />
-      <rect x="29" y="16" width="4" height="3" fill="#080652" />
-      <rect x="16" y="22" width="3" height="4" fill="#080652" />
-      <rect x="22" y="23" width="5" height="3" fill="#080652" />
-      <rect x="30" y="22" width="3" height="6" fill="#080652" />
-      <rect x="16" y="29" width="6" height="4" fill="#080652" />
-      <rect x="25" y="29" width="8" height="4" fill="#080652" />
-    </svg>
-  );
-}
-
-function TabVisualPreview({ activeTab }: { activeTab: TabId }) {
-  if (activeTab === 'storefront') {
-    return (
-      <div className="rounded-2xl border border-brand-navy/10 bg-white shadow-xl overflow-hidden">
-        <div className="bg-brand-navy px-4 py-3 flex items-center justify-between text-white">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-yellow" />
-            <span className="text-xs font-bold tracking-wider uppercase">
-              Agency Booking Storefront · Live Stock
-            </span>
-          </div>
-          <span className="text-[11px] font-semibold bg-white/10 px-2.5 py-0.5 rounded-full text-brand-yellow">
-            Atomic Lock Active
-          </span>
-        </div>
-
-        <div className="p-5 sm:p-6 space-y-5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-charcoal/50 mb-2.5">
-              1. Select Slaughter Country & Package
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { country: 'Indonesia', pkg: '1/7th Cow Share', price: 'S$295', slots: '8 slots left', active: true },
-                { country: 'Australia', pkg: 'Whole Sheep', price: 'S$380', slots: '12 slots left', active: false },
-                { country: 'Cambodia', pkg: '1/7th Cow Share', price: 'S$245', slots: '6 slots left', active: false },
-                { country: 'Palestine', pkg: 'Emergency Qurban', price: 'S$450', slots: '4 slots left', active: false },
-              ].map((item) => (
-                <div
-                  key={item.country}
-                  className={`rounded-xl p-3 border text-left transition-all ${
-                    item.active
-                      ? 'border-brand-navy bg-brand-navy/5 ring-1 ring-brand-navy'
-                      : 'border-brand-charcoal/10 bg-brand-offwhite/60'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-bold text-brand-navy">{item.country}</span>
-                    <span className="text-xs font-extrabold text-brand-navy">{item.price}</span>
-                  </div>
-                  <p className="text-[11px] text-brand-charcoal/70 mt-0.5">{item.pkg}</p>
-                  <span className="inline-block mt-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {item.slots}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-brand-offwhite p-4 border border-brand-charcoal/10">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-brand-navy">Cow Pool #ID-042 (1/7th Shares)</span>
-              <span className="text-[11px] font-semibold text-emerald-700">5 / 7 Locked</span>
-            </div>
-            <div className="grid grid-cols-7 gap-1.5">
-              {[1, 2, 3, 4, 5, 6, 7].map((slot) => (
-                <div
-                  key={slot}
-                  className={`h-7 rounded-md flex items-center justify-center text-[11px] font-bold ${
-                    slot <= 4
-                      ? 'bg-brand-navy text-white'
-                      : slot === 5
-                      ? 'bg-brand-yellow text-brand-navy ring-2 ring-brand-navy'
-                      : 'bg-white border border-dashed border-brand-charcoal/25 text-brand-charcoal/40'
-                  }`}
-                >
-                  {slot <= 5 ? `S${slot}` : '+'}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-charcoal/50">
-              2. Multi-Name Niyah Capture
-            </p>
-            <div className="rounded-lg border border-brand-charcoal/10 bg-white px-3 py-2 flex items-center justify-between text-xs">
-              <span className="font-medium text-brand-charcoal">1. Ahmad bin Hassan</span>
-              <span className="text-[11px] text-brand-navy font-semibold">Qurban · Full Payment</span>
-            </div>
-            <div className="rounded-lg border border-brand-charcoal/10 bg-white px-3 py-2 flex items-center justify-between text-xs">
-              <span className="font-medium text-brand-charcoal">2. Siti Aminah binte Yusof</span>
-              <span className="text-[11px] text-brand-burgundy font-semibold">Qurban · 2x Installment</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (activeTab === 'payments') {
-    return (
-      <div className="rounded-2xl border border-brand-navy/10 bg-white shadow-xl overflow-hidden">
-        <div className="bg-brand-navy px-4 py-3 flex items-center justify-between text-white">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-yellow" />
-            <span className="text-xs font-bold tracking-wider uppercase">
-              Payment & Installment Ledger
-            </span>
-          </div>
-          <span className="text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">
-            PayNow Reconciled
-          </span>
-        </div>
-
-        <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl bg-brand-navy p-3.5 text-white">
-              <p className="text-[10px] uppercase tracking-wider text-white/60">Collected</p>
-              <p className="text-base sm:text-lg font-extrabold text-brand-yellow mt-0.5">S$148,450</p>
-              <p className="text-[10px] text-emerald-300 mt-0.5">94% reconciled</p>
-            </div>
-            <div className="rounded-xl bg-brand-offwhite p-3.5 border border-brand-charcoal/10">
-              <p className="text-[10px] uppercase tracking-wider text-brand-charcoal/50">Pending Dues</p>
-              <p className="text-base sm:text-lg font-extrabold text-brand-navy mt-0.5">S$9,680</p>
-              <p className="text-[10px] text-brand-burgundy mt-0.5">18 due in 5 days</p>
-            </div>
-            <div className="rounded-xl bg-brand-offwhite p-3.5 border border-brand-charcoal/10">
-              <p className="text-[10px] uppercase tracking-wider text-brand-charcoal/50">Cutoff Lock</p>
-              <p className="text-base sm:text-lg font-extrabold text-brand-navy mt-0.5">Auto</p>
-              <p className="text-[10px] text-brand-charcoal/60 mt-0.5">7 days pre-Raya</p>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {[
-              {
-                id: '#AMN-418',
-                name: 'Ahmad bin Hassan',
-                plan: 'Full Payment · PayNow',
-                amount: 'S$590 / S$590',
-                status: 'Paid in Full',
-                tone: 'bg-emerald-100 text-emerald-800',
-              },
-              {
-                id: '#AMN-421',
-                name: 'Nurul Huda binte Ali',
-                plan: 'Installment 2 of 2 · Auto-Reminder Sent',
-                amount: 'S$190 / S$380',
-                status: 'Due 12 Apr',
-                tone: 'bg-amber-100 text-amber-800',
-              },
-              {
-                id: '#AMN-429',
-                name: 'Hafizuddin Rahman',
-                plan: 'Walk-in Order · Logged by Staff',
-                amount: 'S$295 / S$295',
-                status: 'Verified',
-                tone: 'bg-emerald-100 text-emerald-800',
-              },
-              {
-                id: '#AMN-434',
-                name: 'Faridah Salleh',
-                plan: 'Unpaid Hold · Releases in 24h',
-                amount: 'S$0 / S$245',
-                status: 'Auto-Release',
-                tone: 'bg-rose-100 text-rose-800',
-              },
-            ].map((row) => (
-              <div
-                key={row.id}
-                className="rounded-xl border border-brand-charcoal/10 p-3 flex flex-wrap items-center justify-between gap-2 bg-white"
-              >
-                <div>
-                  <p className="text-xs font-bold text-brand-navy">
-                    {row.id} · {row.name}
-                  </p>
-                  <p className="text-[11px] text-brand-charcoal/60">{row.plan}</p>
-                </div>
-                <div className="text-right flex items-center gap-2.5">
-                  <span className="text-xs font-bold text-brand-charcoal">{row.amount}</span>
-                  <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${row.tone}`}>
-                    {row.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (activeTab === 'whatsapp') {
-    return (
-      <div className="rounded-2xl border border-brand-navy/10 bg-white shadow-xl overflow-hidden">
-        <div className="bg-brand-navy px-4 py-3 flex items-center justify-between text-white">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#25D366]" />
-            <span className="text-xs font-bold tracking-wider uppercase">
-              Official WhatsApp Business API Flow
-            </span>
-          </div>
-          <span className="text-[11px] font-semibold bg-white/10 text-emerald-300 px-2.5 py-0.5 rounded-full">
-            Verified Sender
-          </span>
-        </div>
-
-        <div className="p-5 sm:p-6 space-y-5">
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { step: 'Trigger 1', label: 'Order & Receipt' },
-              { step: 'Trigger 2', label: 'Installment Due' },
-              { step: 'Trigger 3', label: 'Slaughter + QR' },
-            ].map((item, idx) => (
-              <div
-                key={item.step}
-                className={`rounded-xl p-2.5 text-center border ${
-                  idx === 2
-                    ? 'border-[#25D366] bg-emerald-50'
-                    : 'border-brand-charcoal/10 bg-brand-offwhite'
-                }`}
-              >
-                <p className="text-[10px] font-bold uppercase text-brand-charcoal/50">{item.step}</p>
-                <p className="text-xs font-bold text-brand-navy mt-0.5">{item.label}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="rounded-2xl bg-[#ECE5DD] p-4 border border-brand-charcoal/10 space-y-3">
-            <div className="flex items-center gap-2.5 bg-[#075E54] text-white px-3.5 py-2.5 rounded-xl">
-              <div className="h-7 w-7 rounded-full bg-brand-yellow text-brand-navy font-extrabold text-xs flex items-center justify-center shrink-0">
-                QA
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold truncate flex items-center gap-1">
-                  Your Agency Official <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
-                </p>
-                <p className="text-[10px] text-white/75">Official Business Account</p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-xl rounded-tl-none p-3.5 shadow-sm text-xs text-brand-charcoal space-y-2 max-w-[92%]">
-              <p className="font-bold text-brand-navy">
-                Assalamualaikum En. Ahmad,
-              </p>
-              <p className="leading-relaxed">
-                Alhamdulillah, your Qurban for <span className="font-semibold">Ahmad bin Hassan</span>{' '}
-                (Indonesia 1/7 Cow Share, Tag <span className="font-semibold">#ID-JKT-0482</span>) has been completed on 10 Dhul Hijjah.
-              </p>
-              <div className="rounded-lg bg-brand-offwhite border border-brand-navy/10 px-3 py-2 flex items-center justify-between">
-                <span className="font-semibold text-brand-navy text-[11px]">
-                  Qurban_Cert_AMN418.pdf
-                </span>
-                <span className="text-[10px] font-bold text-emerald-700">QR Verified</span>
-              </div>
-              <p className="text-[10px] text-brand-charcoal/45 text-right">11:42 AM · Delivered automatically</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (activeTab === 'portal') {
-    return (
-      <div className="rounded-2xl border border-brand-navy/10 bg-white shadow-xl overflow-hidden">
-        <div className="bg-brand-navy px-4 py-3 flex items-center justify-between text-white">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-yellow" />
-            <span className="text-xs font-bold tracking-wider uppercase">
-              Self-Serve Participant Portal
-            </span>
-          </div>
-          <span className="text-[11px] font-semibold bg-white/10 text-brand-yellow px-2.5 py-0.5 rounded-full">
-            Zero Login Friction
-          </span>
-        </div>
-
-        <div className="p-5 sm:p-6 bg-brand-offwhite/60">
-          <div className="mx-auto max-w-sm rounded-[28px] border-4 border-brand-navy bg-white shadow-lg overflow-hidden">
-            <div className="bg-brand-navy px-5 py-4 text-white">
-              <div className="flex items-center justify-between text-[11px] text-white/70">
-                <span>Order #AMN-2027-418</span>
-                <span className="font-semibold text-brand-yellow">Paid in Full</span>
-              </div>
-              <p className="text-sm font-bold mt-1">Ahmad bin Hassan</p>
-              <p className="text-[11px] text-white/75">Indonesia · 1/7th Cow Share</p>
-            </div>
-
-            <div className="p-4 space-y-3.5">
-              <div className="space-y-2">
-                {[
-                  { label: 'Booking & Niyah Confirmed', done: true },
-                  { label: 'Payment Cleared (S$295.00)', done: true },
-                  { label: 'Animal Assigned · Tag #ID-JKT-0482', done: true },
-                  { label: 'Slaughter Completed · 10 Dhul Hijjah', done: true },
-                ].map((step) => (
-                  <div key={step.label} className="flex items-center gap-2.5 text-xs">
-                    <span className="h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                      <Check className="h-3 w-3" />
-                    </span>
-                    <span className="font-medium text-brand-charcoal">{step.label}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-brand-charcoal/10">
-                <div className="rounded-xl bg-brand-offwhite px-3 py-2.5 text-center">
-                  <p className="text-[10px] text-brand-charcoal/55 uppercase font-bold">Receipt</p>
-                  <p className="text-xs font-bold text-brand-navy mt-0.5">View PDF</p>
-                </div>
-                <div className="rounded-xl bg-brand-yellow px-3 py-2.5 text-center">
-                  <p className="text-[10px] text-brand-navy/70 uppercase font-bold">Certificate</p>
-                  <p className="text-xs font-extrabold text-brand-navy mt-0.5 flex items-center justify-center gap-1">
-                    <Download className="h-3 w-3" /> QR PDF
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-2xl border border-brand-navy/10 bg-white shadow-xl overflow-hidden">
-      <div className="bg-brand-navy px-4 py-3 flex items-center justify-between text-white">
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-brand-yellow" />
-          <span className="text-xs font-bold tracking-wider uppercase">
-            Farm Status to Branded QR Certificate
-          </span>
-        </div>
-        <span className="text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">
-          Auto-Generated PDF
-        </span>
-      </div>
-
-      <div className="p-5 sm:p-6 space-y-4">
-        <div className="rounded-xl border border-brand-charcoal/10 bg-brand-offwhite p-3.5 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50">
-              Field Team Log · Indonesia Farm
-            </p>
-            <p className="text-xs font-bold text-brand-navy mt-0.5">
-              Ear Tag #ID-JKT-0482 · 7/7 Niyah Shares Logged
-            </p>
-          </div>
-          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
-            Slaughter Verified
-          </span>
-        </div>
-
-        <div className="flex justify-center">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-navy bg-brand-yellow/40 px-3 py-1 rounded-full">
-            Instant PDF & WhatsApp Dispatch
-          </span>
-        </div>
-
-        <div className="rounded-2xl border-2 border-brand-navy/20 bg-gradient-to-br from-brand-offwhite via-white to-brand-yellow/10 p-5 relative">
-          <div className="flex items-start justify-between gap-4 border-b border-brand-navy/10 pb-3.5">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-brand-burgundy">
-                Official Qurban Completion Certificate
-              </p>
-              <h4 className="font-heading text-lg font-extrabold text-brand-navy mt-1">
-                Ahmad bin Hassan
-              </h4>
-              <p className="text-xs text-brand-charcoal/70 mt-0.5">
-                1/7th Cow Share · East Java, Indonesia · 10 Dhul Hijjah 1448H
-              </p>
-            </div>
-            <div className="rounded-xl border border-brand-navy/15 bg-white p-1.5 shadow-sm shrink-0">
-              <MiniQrSvg className="w-14 h-14" />
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-semibold text-brand-navy">
-              Cert ID: AMN-2027-ID-0482
-            </span>
-            <span className="font-semibold text-emerald-700 flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" /> Scannable Tamper-Proof Verification
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function D3AmanahPage() {
   const [activeTab, setActiveTab] = useState<TabId>('storefront');
+  const [shareVolume, setShareVolume] = useState<number>(400);
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string; caption: string } | null>(null);
+
   const currentTab = platformTabs.find((t) => t.id === activeTab) || platformTabs[0];
+
+  // Live impact calculator figures based on typical Qurban agency admin workload
+  const adminHoursSaved = Math.round(shareVolume * 0.42);
+  const whatsappDmsAvoided = Math.round(shareVolume * 3.2);
+  const autoCertificates = shareVolume;
 
   const scrollToDemo = () => {
     const el = document.getElementById('amanah-demo');
@@ -572,7 +181,7 @@ export default function D3AmanahPage() {
     <div className="min-h-screen bg-brand-offwhite overflow-x-clip">
       <SEO
         title="D3 Amanah | Qurban & Aqiqah Operations Platform"
-        description="D3 Amanah gives Singapore and Malaysia Qurban & Aqiqah agencies a branded booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self-serve Participant Portal."
+        description="D3 Amanah gives Singapore and Malaysia Qurban & Aqiqah agencies a branded booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self serve Participant Portal."
         canonicalUrl="https://www.daredevildigital.com/d3-amanah"
       />
 
@@ -587,15 +196,15 @@ export default function D3AmanahPage() {
         />
 
         <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
             {/* Hero Copy */}
-            <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand-yellow/40 bg-brand-yellow/10 px-4 py-1.5 text-[11px] sm:text-xs font-bold tracking-widest uppercase text-brand-yellow mb-6">
-                <span className="h-2 w-2 rounded-full bg-brand-yellow" />
-                FOR SINGAPORE & MALAYSIA QURBAN & AQIQAH PROVIDERS · 2027 COHORT
-              </div>
-
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+            <motion.div
+              className="lg:col-span-6"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: 'easeOut' }}
+            >
+              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-white leading-[1.12]">
                 Stop Drowning in Qurban Admin.{' '}
                 <span className="text-brand-yellow">
                   Run Your Entire Operation on Autopilot.
@@ -603,161 +212,77 @@ export default function D3AmanahPage() {
               </h1>
 
               <p className="mt-6 text-base sm:text-lg text-white/85 leading-relaxed max-w-xl">
-                D3 Amanah gives your agency a conversion-ready booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self-serve Participant Portal, built to get you fully operational by March 2027 ahead of Hari Raya Haji.
+                D3 Amanah gives your agency a conversion ready booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self serve Participant Portal, built to get you fully operational by March 2027 ahead of Hari Raya Haji.
               </p>
 
-              <div className="mt-8 flex flex-col sm:flex-row gap-3.5">
-                <button
+              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                <motion.button
                   type="button"
                   onClick={scrollToDemo}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow px-7 py-4 text-sm sm:text-base font-bold text-brand-navy shadow-lg hover:bg-white transition-all cursor-pointer"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-brand-yellow px-6 py-3.5 text-sm sm:text-[15px] font-bold text-brand-navy shadow-lg hover:bg-white transition-colors cursor-pointer sm:whitespace-nowrap"
                 >
-                  Book a 15-Min Live Walkthrough
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <a
+                  <span>Book a 15 Min Live Walkthrough</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </motion.button>
+                <motion.a
                   href={WHATSAPP_DEMO_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/40 px-7 py-4 text-sm sm:text-base font-bold text-white hover:border-brand-yellow hover:text-brand-yellow transition-all"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="inline-flex items-center justify-center text-center rounded-full border-2 border-white/40 px-6 py-3.5 text-sm sm:text-[15px] font-bold text-white hover:border-brand-yellow hover:text-brand-yellow transition-colors sm:whitespace-nowrap"
                 >
                   Apply for March 2027 Onboarding
-                </a>
+                </motion.a>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/70">
+              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/75">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-brand-yellow" /> Built in Singapore by D3
+                  <ShieldCheck className="h-4 w-4 text-brand-yellow shrink-0" /> Built in Singapore by D3
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Lock className="h-4 w-4 text-brand-yellow" /> PDPA-Compliant Cloud
+                  <Lock className="h-4 w-4 text-brand-yellow shrink-0" /> PDPA Compliant Cloud
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Building2 className="h-4 w-4 text-brand-yellow" /> 100% White-Label Ready
+                  <Building2 className="h-4 w-4 text-brand-yellow shrink-0" /> 100% White Label Ready
                 </span>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Hero Visual Split Preview: Admin Dashboard + Overlapping Mobile Participant Portal */}
-            <div className="lg:col-span-6 relative">
-              <div className="relative pb-6 sm:pb-10 lg:pr-10">
-                {/* Browser Frame: Admin Payment & Quota Dashboard */}
-                <div className="rounded-2xl border border-white/15 bg-white text-brand-charcoal shadow-2xl overflow-hidden">
-                  {/* Browser Bar */}
-                  <div className="bg-[#05043A] px-4 py-2.5 flex items-center justify-between border-b border-white/10">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-brand-yellow" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                    </div>
-                    <div className="rounded-md bg-white/10 px-3 py-0.5 text-[10px] font-mono text-white/80">
-                      admin.d3amanah.com/dashboard
-                    </div>
-                    <span className="text-[10px] font-bold text-emerald-300">LIVE</span>
-                  </div>
-
-                  {/* Dashboard Body */}
-                  <div className="p-4 sm:p-5 bg-brand-offwhite space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-brand-charcoal/50">
-                          D3 Amanah Admin Suite
-                        </p>
-                        <p className="text-sm font-extrabold text-brand-navy">
-                          2027 Qurban Payment & Quota Overview
-                        </p>
-                      </div>
-                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-brand-navy text-brand-yellow">
-                        1448H Cohort
-                      </span>
-                    </div>
-
-                    {/* KPI Row */}
-                    <div className="grid grid-cols-3 gap-2.5">
-                      <div className="rounded-xl bg-brand-navy p-3 text-white">
-                        <p className="text-[10px] text-white/65">Collected</p>
-                        <p className="text-sm sm:text-base font-extrabold text-brand-yellow mt-0.5">
-                          S$148,450
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-white p-3 border border-brand-charcoal/10">
-                        <p className="text-[10px] text-brand-charcoal/55">Active Orders</p>
-                        <p className="text-sm sm:text-base font-extrabold text-brand-navy mt-0.5">
-                          412 Shares
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-white p-3 border border-brand-charcoal/10">
-                        <p className="text-[10px] text-brand-charcoal/55">QR Certs Sent</p>
-                        <p className="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">
-                          398 / 412
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Live Quota Progress */}
-                    <div className="rounded-xl bg-white p-3.5 border border-brand-charcoal/10 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-brand-navy">
-                          Live Country Quotas
-                        </span>
-                        <span className="text-[10px] font-semibold text-emerald-700">
-                          1/7th Auto-Lock On
-                        </span>
-                      </div>
-                      {[
-                        { label: 'Indonesia (1/7 Cow Shares)', pct: '94%', count: '142 / 150' },
-                        { label: 'Australia (Whole Sheep)', pct: '88%', count: '88 / 100' },
-                        { label: 'Cambodia (1/7 Cow Shares)', pct: '91%', count: '64 / 70' },
-                      ].map((q) => (
-                        <div key={q.label} className="space-y-1">
-                          <div className="flex justify-between text-[11px]">
-                            <span className="font-medium text-brand-charcoal">{q.label}</span>
-                            <span className="font-bold text-brand-navy">{q.count}</span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-brand-navy/10 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-brand-navy"
-                              style={{ width: q.pct }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+            {/* Hero Visual: Real D3 Amanah Retina Dashboard Screenshot */}
+            <motion.div
+              className="lg:col-span-6"
+              initial={{ opacity: 0, y: 22, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.12, ease: 'easeOut' }}
+            >
+              <motion.button
+                type="button"
+                onClick={() =>
+                  setLightboxImage({
+                    src: '/images/amanah-hero-dashboard.png',
+                    alt: 'D3 Amanah Admin Payment & Quota Dashboard with Participant Portal',
+                    caption: 'D3 Amanah Admin Suite & Live Participant Portal',
+                  })
+                }
+                whileHover={{ y: -4 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
+                className="group relative block w-full rounded-2xl overflow-hidden border-2 border-white/15 bg-white shadow-2xl cursor-zoom-in text-left"
+                aria-label="Inspect full size D3 Amanah dashboard"
+              >
+                <img
+                  src="/images/amanah-hero-dashboard.png"
+                  alt="D3 Amanah Admin Payment & Quota Dashboard and Participant Portal"
+                  className="w-full h-auto block object-cover"
+                />
+                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-navy/90 px-3 py-1.5 text-[11px] font-bold text-brand-yellow shadow-md opacity-90 group-hover:opacity-100 transition-opacity">
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  <span>Click to Expand</span>
                 </div>
-
-                {/* Overlapping Mobile Frame: Participant Portal */}
-                <div className="mt-4 sm:mt-0 sm:absolute sm:-bottom-4 sm:right-0 w-full sm:w-[255px] rounded-[24px] border-4 border-brand-navy bg-white text-brand-charcoal shadow-2xl overflow-hidden">
-                  <div className="bg-brand-navy px-4 py-2.5 text-white flex items-center justify-between">
-                    <span className="text-[10px] font-bold tracking-wider uppercase text-brand-yellow">
-                      Participant Portal
-                    </span>
-                    <span className="text-[10px] text-white/70">#AMN-418</span>
-                  </div>
-                  <div className="p-3.5 space-y-2.5">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
-                      <CheckCircle2 className="h-3 w-3 shrink-0" />
-                      Status: Slaughter Completed
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-brand-navy truncate">
-                          Ahmad bin Hassan
-                        </p>
-                        <p className="text-[10px] text-brand-charcoal/65">
-                          Indonesia · Tag #ID-JKT-0482
-                        </p>
-                      </div>
-                      <MiniQrSvg className="w-10 h-10 shrink-0 border border-brand-navy/15 rounded-md p-0.5" />
-                    </div>
-                    <div className="rounded-lg bg-brand-yellow px-3 py-2 text-center text-[11px] font-extrabold text-brand-navy flex items-center justify-center gap-1.5">
-                      <Download className="h-3.5 w-3.5" />
-                      Download QR Certificate
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+              </motion.button>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -765,7 +290,13 @@ export default function D3AmanahPage() {
       {/* SECTION 1: THE PROBLEM */}
       <section className="py-16 lg:py-24 bg-brand-purewhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center">
+          <motion.div
+            className="max-w-3xl mx-auto text-center"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+          >
             <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
               THE PROBLEM
             </p>
@@ -775,15 +306,20 @@ export default function D3AmanahPage() {
             <p className="mt-4 text-base sm:text-lg text-brand-charcoal/80 leading-relaxed">
               Your demand grows every year, but if you are still running bookings through Google Forms, PayNow screenshot verification, and manual WhatsApp replies, peak season turns into an administrative nightmare.
             </p>
-          </div>
+          </motion.div>
 
           <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {problemCards.map((card) => {
+            {problemCards.map((card, idx) => {
               const Icon = card.icon;
               return (
-                <div
+                <motion.div
                   key={card.title}
-                  className="rounded-2xl border border-brand-charcoal/10 bg-brand-offwhite p-7 flex flex-col"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{ duration: 0.45, delay: idx * 0.08 }}
+                  whileHover={{ y: -6 }}
+                  className="rounded-2xl border border-brand-charcoal/10 bg-brand-offwhite p-7 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
                 >
                   <div className="h-12 w-12 rounded-xl bg-brand-burgundy/10 text-brand-burgundy flex items-center justify-center mb-5">
                     <Icon className="h-6 w-6" />
@@ -794,7 +330,7 @@ export default function D3AmanahPage() {
                   <p className="text-sm sm:text-base text-brand-charcoal/80 leading-relaxed">
                     {card.body}
                   </p>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -804,7 +340,13 @@ export default function D3AmanahPage() {
       {/* SECTION 2: THE GAP */}
       <section className="py-16 lg:py-20 bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="rounded-3xl border border-white/10 bg-white/5 p-8 sm:p-12 lg:p-14">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+            className="rounded-3xl border border-white/10 bg-white/5 p-8 sm:p-12 lg:p-14"
+          >
             <p className="text-xs font-bold uppercase tracking-widest text-brand-yellow mb-3">
               THE GAP
             </p>
@@ -814,7 +356,7 @@ export default function D3AmanahPage() {
             <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 space-y-4 text-base sm:text-lg text-white/85 leading-relaxed">
                 <p>
-                  Standard e-commerce builders and generic CRMs were not built for Islamic fulfilment. They do not understand 1/7th cow share pooling, multi-name Niyah lists, installment cutoffs before slaughter day, or overseas farm ear-tag verification.
+                  Standard online store builders and generic CRMs were not built for Islamic fulfilment. They do not understand 1/7th cow share pooling, multi name Niyah lists, installment cutoffs before slaughter day, or overseas farm ear tag verification.
                 </p>
                 <p>
                   And if your agency does not even have a dedicated booking website yet, patching together social media links, forms, and manual bank transfers caps how much volume you can safely handle.
@@ -823,33 +365,40 @@ export default function D3AmanahPage() {
               <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                 {[
                   { icon: Layers, text: '1/7th cow share pooling & atomic stock locking' },
-                  { icon: Users, text: 'Multi-name Niyah lists captured cleanly at checkout' },
+                  { icon: Users, text: 'Multi name Niyah lists captured cleanly at checkout' },
                   { icon: Calendar, text: 'Automated installment cutoffs before slaughter day' },
-                  { icon: ShieldCheck, text: 'Overseas farm ear-tag verification to QR PDF' },
+                  { icon: ShieldCheck, text: 'Overseas farm ear tag verification to QR PDF' },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (
-                    <div
+                    <motion.div
                       key={item.text}
-                      className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-sm font-medium text-white"
+                      whileHover={{ x: 4 }}
+                      className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-sm font-medium text-white border border-white/5 hover:border-brand-yellow/40 transition-colors"
                     >
                       <Icon className="h-5 w-5 text-brand-yellow shrink-0" />
                       <span>{item.text}</span>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* SECTION 3: THE SOLUTION - INTERACTIVE 5-TAB SHOWCASE */}
+      {/* SECTION 3: THE SOLUTION (INTERACTIVE 5 TAB SHOWCASE) */}
       <section className="py-16 lg:py-24 bg-brand-offwhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center">
+          <motion.div
+            className="max-w-3xl mx-auto text-center"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+          >
             <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
-              THE END-TO-END PLATFORM
+              END TO END PLATFORM
             </p>
             <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight">
               One Platform. From First Website Click to Verified QR Certificate.
@@ -857,7 +406,7 @@ export default function D3AmanahPage() {
             <p className="mt-4 text-base sm:text-lg text-brand-charcoal/80 leading-relaxed">
               Whether you need a complete booking website launched from scratch or want to plug a powerhouse backend into your existing brand, D3 Amanah automates the entire lifecycle.
             </p>
-          </div>
+          </motion.div>
 
           {/* Mobile Quick Pill Bar */}
           <div className="mt-10 flex flex-wrap justify-center gap-2 lg:hidden">
@@ -887,20 +436,22 @@ export default function D3AmanahPage() {
                 const Icon = tab.icon;
                 const isSelected = tab.id === activeTab;
                 return (
-                  <button
+                  <motion.button
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-pressed={isSelected}
-                    className={`w-full text-left rounded-2xl p-5 transition-all border cursor-pointer ${
+                    whileHover={{ x: isSelected ? 0 : 4 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                    className={`w-full text-left rounded-2xl p-5 transition-colors border cursor-pointer ${
                       isSelected
-                        ? 'bg-brand-navy text-white border-brand-navy shadow-lg'
-                        : 'bg-white text-brand-charcoal border-brand-charcoal/10 hover:border-brand-navy/35'
+                        ? 'bg-brand-navy text-white border-brand-navy shadow-xl'
+                        : 'bg-white text-brand-charcoal border-brand-charcoal/10 hover:border-brand-navy/40 shadow-sm'
                     }`}
                   >
                     <div className="flex items-start gap-4">
                       <div
-                        className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
                             ? 'bg-brand-yellow text-brand-navy'
                             : 'bg-brand-navy/5 text-brand-navy'
@@ -909,15 +460,13 @@ export default function D3AmanahPage() {
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`text-[11px] font-bold uppercase tracking-wider ${
-                              isSelected ? 'text-brand-yellow' : 'text-brand-burgundy'
-                            }`}
-                          >
-                            Module {tab.step}
-                          </span>
-                        </div>
+                        <span
+                          className={`text-[11px] font-bold uppercase tracking-wider ${
+                            isSelected ? 'text-brand-yellow' : 'text-brand-burgundy'
+                          }`}
+                        >
+                          Module {tab.step}
+                        </span>
                         <h3
                           className={`font-heading text-base sm:text-lg font-bold mt-0.5 ${
                             isSelected ? 'text-white' : 'text-brand-navy'
@@ -925,50 +474,189 @@ export default function D3AmanahPage() {
                         >
                           {tab.title}
                         </h3>
-                        {isSelected && (
-                          <div className="mt-2.5 space-y-1.5">
-                            <p className="text-xs sm:text-sm font-semibold text-brand-yellow">
-                              {tab.subtitle}
-                            </p>
-                            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                              {tab.description}
-                            </p>
-                          </div>
-                        )}
+                        <AnimatePresence initial={false}>
+                          {isSelected && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.25 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="pt-2.5 space-y-1.5">
+                                <p className="text-xs sm:text-sm font-semibold text-brand-yellow">
+                                  {tab.subtitle}
+                                </p>
+                                <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+                                  {tab.description}
+                                </p>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
 
-            {/* Right Column: Dynamic Visual Preview + Callout Badge */}
+            {/* Right Column: Dynamic D3 Amanah Retina Visual + Callout Badge */}
             <div className="lg:col-span-7 lg:sticky lg:top-28 space-y-4">
-              <div className="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-4 py-1.5 text-xs font-extrabold text-brand-navy shadow-sm">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                {currentTab.callout}
-              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentTab.id}
+                  initial={{ opacity: 0, y: 14, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.985 }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                  className="space-y-4"
+                >
+                  <div className="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-4 py-1.5 text-xs font-extrabold text-brand-navy shadow-sm">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>{currentTab.callout}</span>
+                  </div>
 
-              <TabVisualPreview activeTab={activeTab} />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxImage({
+                        src: currentTab.image,
+                        alt: currentTab.alt,
+                        caption: `${currentTab.step}. ${currentTab.title}`,
+                      })
+                    }
+                    className="group relative block w-full rounded-2xl overflow-hidden border border-brand-navy/15 bg-white shadow-2xl cursor-zoom-in text-left"
+                    aria-label={`Expand ${currentTab.title} preview`}
+                  >
+                    <img
+                      src={currentTab.image}
+                      alt={currentTab.alt}
+                      className="w-full h-auto block object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+                    />
+                    <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-navy/90 px-3 py-1.5 text-[11px] font-bold text-brand-yellow shadow-md">
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span>Click to Expand</span>
+                    </div>
+                  </button>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 4: AT-A-GLANCE COMPARISON */}
-      <section className="py-16 lg:py-24 bg-brand-purewhite border-t border-brand-charcoal/5">
+      {/* INTERACTIVE SEASONAL IMPACT ESTIMATOR */}
+      <section className="py-14 lg:py-20 bg-brand-purewhite border-t border-brand-charcoal/5">
+        <div className="mx-auto max-w-5xl px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+            className="rounded-3xl bg-brand-navy text-white p-8 sm:p-10 lg:p-12 shadow-2xl"
+          >
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div>
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-yellow mb-2">
+                  <Sliders className="h-4 w-4" />
+                  <span>INTERACTIVE SEASONAL IMPACT ESTIMATOR</span>
+                </div>
+                <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white">
+                  See How Much Peak Season Admin You Eliminate
+                </h2>
+                <p className="mt-2 text-sm text-white/75">
+                  Slide to match your agency's annual Qurban & Aqiqah share volume.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-5 py-3 text-center shrink-0">
+                <p className="text-[11px] uppercase tracking-wider text-white/70 font-bold">
+                  Annual Shares
+                </p>
+                <p className="font-heading text-3xl font-extrabold text-brand-yellow">
+                  {shareVolume.toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-7">
+              <input
+                type="range"
+                min={100}
+                max={2000}
+                step={50}
+                value={shareVolume}
+                onChange={(e) => setShareVolume(Number(e.target.value))}
+                aria-label="Annual Qurban and Aqiqah share volume"
+                className="w-full h-2.5 rounded-full appearance-none bg-white/20 accent-[#F8CE1B] cursor-pointer"
+              />
+              <div className="flex justify-between text-[11px] font-semibold text-white/60 mt-2">
+                <span>100 shares</span>
+                <span>500 shares</span>
+                <span>1,000 shares</span>
+                <span>2,000 shares</span>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/70">
+                  Admin Hours Saved
+                </p>
+                <p className="font-heading text-3xl font-extrabold text-brand-yellow mt-1">
+                  {adminHoursSaved.toLocaleString()} hrs
+                </p>
+                <p className="text-xs text-white/70 mt-1">
+                  Zero spreadsheet & PayNow chasing
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/70">
+                  WhatsApp DMs Eliminated
+                </p>
+                <p className="font-heading text-3xl font-extrabold text-emerald-300 mt-1">
+                  {whatsappDmsAvoided.toLocaleString()}+
+                </p>
+                <p className="text-xs text-white/70 mt-1">
+                  Handled by Portal & auto alerts
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/10 border border-white/10 p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/70">
+                  Auto QR Certificates
+                </p>
+                <p className="font-heading text-3xl font-extrabold text-white mt-1">
+                  {autoCertificates.toLocaleString()} PDFs
+                </p>
+                <p className="text-xs text-white/70 mt-1">
+                  Delivered instantly with zero typos
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* SECTION 4: AT A GLANCE COMPARISON */}
+      <section className="py-16 lg:py-24 bg-brand-offwhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center mb-12">
+          <motion.div
+            className="max-w-3xl mx-auto text-center mb-12"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+          >
             <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
-              AT-A-GLANCE COMPARISON
+              AT A GLANCE COMPARISON
             </p>
             <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight">
               Before vs. After D3 Amanah
             </h2>
-          </div>
+          </motion.div>
 
           {/* Desktop Comparison Table */}
-          <div className="hidden md:block rounded-2xl border border-brand-navy/10 overflow-hidden shadow-sm bg-white">
+          <div className="hidden md:block rounded-2xl border border-brand-navy/10 overflow-hidden shadow-lg bg-white">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-brand-navy text-white">
@@ -985,7 +673,7 @@ export default function D3AmanahPage() {
               </thead>
               <tbody className="divide-y divide-brand-charcoal/10">
                 {comparisonRows.map((row) => (
-                  <tr key={row.task} className="hover:bg-brand-offwhite/60 transition-colors">
+                  <tr key={row.task} className="hover:bg-brand-offwhite/70 transition-colors">
                     <td className="py-5 px-6 font-heading font-bold text-brand-navy text-sm">
                       {row.task}
                     </td>
@@ -1050,9 +738,9 @@ export default function D3AmanahPage() {
           <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-full border border-white/15 bg-white/5 px-5 py-2 text-xs font-semibold text-white/90 mb-8">
             <span>Built in Singapore by Daredevil Digital (D3)</span>
             <span className="text-brand-yellow">·</span>
-            <span>PDPA-Compliant Multi-Tenant Cloud</span>
+            <span>PDPA Compliant Multi Tenant Cloud</span>
             <span className="text-brand-yellow">·</span>
-            <span>White-Label Ready</span>
+            <span>White Label Ready</span>
           </div>
 
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
@@ -1065,15 +753,17 @@ export default function D3AmanahPage() {
           </p>
 
           <div className="mt-8 flex flex-col items-center">
-            <a
+            <motion.a
               href={WHATSAPP_DEMO_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-yellow px-8 py-4 text-base font-extrabold text-brand-navy shadow-lg hover:bg-white transition-all"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.98 }}
+              className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-brand-yellow px-8 py-4 text-base font-extrabold text-brand-navy shadow-lg hover:bg-white transition-colors"
             >
-              Schedule Your 15-Min Demo
-              <ArrowRight className="h-5 w-5" />
-            </a>
+              <span>Schedule Your 15 Min Demo</span>
+              <ArrowRight className="h-5 w-5 shrink-0" />
+            </motion.a>
             <p className="mt-3 text-xs sm:text-sm text-white/70">
               No obligation. See the live admin dashboard, WhatsApp automation, and Participant Portal in action.
             </p>
@@ -1095,6 +785,46 @@ export default function D3AmanahPage() {
           </div>
         </div>
       </section>
+
+      {/* FULLSCREEN IMAGE LIGHTBOX MODAL */}
+      <AnimatePresence>
+        {lightboxImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLightboxImage(null)}
+            className="fixed inset-0 z-50 bg-brand-navy/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-6xl w-full rounded-2xl overflow-hidden bg-white shadow-2xl border border-white/20"
+            >
+              <div className="bg-brand-navy px-5 py-3 flex items-center justify-between text-white">
+                <span className="text-xs sm:text-sm font-bold text-brand-yellow">
+                  {lightboxImage.caption}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLightboxImage(null)}
+                  className="rounded-full bg-white/10 p-1.5 text-white hover:bg-brand-yellow hover:text-brand-navy transition-colors cursor-pointer"
+                  aria-label="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.alt}
+                className="w-full h-auto max-h-[82vh] object-contain bg-brand-offwhite"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
