@@ -735,14 +735,6 @@ export default function D3AmanahPage() {
         className="py-16 lg:py-24 bg-brand-navy text-white relative overflow-hidden"
       >
         <div className="mx-auto max-w-5xl px-6 lg:px-8 text-center">
-          <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-full border border-white/15 bg-white/5 px-5 py-2 text-xs font-semibold text-white/90 mb-8">
-            <span>Built in Singapore by Daredevil Digital (D3)</span>
-            <span className="text-brand-yellow">·</span>
-            <span>PDPA Compliant Multi Tenant Cloud</span>
-            <span className="text-brand-yellow">·</span>
-            <span>White Label Ready</span>
-          </div>
-
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
             Get Ready for Hari Raya Haji{' '}
             <span className="text-brand-yellow">(May 17, 2027)</span>, Without the Chaos.
