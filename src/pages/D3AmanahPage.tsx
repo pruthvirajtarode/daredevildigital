@@ -183,6 +183,7 @@ export default function D3AmanahPage() {
         title="D3 Amanah | Qurban & Aqiqah Operations Platform"
         description="D3 Amanah gives Singapore and Malaysia Qurban & Aqiqah agencies a branded booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self serve Participant Portal."
         canonicalUrl="https://www.daredevildigital.com/d3-amanah"
+        noIndex
       />
 
       {/* HERO SECTION */}
@@ -319,14 +320,16 @@ export default function D3AmanahPage() {
                   viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.45, delay: idx * 0.08 }}
                   whileHover={{ y: -6 }}
-                  className="rounded-3xl border border-brand-charcoal/10 bg-brand-offwhite p-8 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
+                  className="rounded-3xl border border-brand-charcoal/10 bg-brand-offwhite p-7 sm:p-8 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
                 >
-                  <div className="h-12 w-12 rounded-xl bg-brand-burgundy/10 text-brand-burgundy flex items-center justify-center mb-5">
-                    <Icon className="h-6 w-6" />
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="h-12 w-12 rounded-xl bg-brand-burgundy/10 text-brand-burgundy flex items-center justify-center shrink-0">
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <h3 className="font-display text-xl lg:text-2xl font-bold text-brand-navy leading-snug">
+                      {card.title}
+                    </h3>
                   </div>
-                  <h3 className="font-display text-xl lg:text-2xl font-bold text-brand-navy mb-3">
-                    {card.title}
-                  </h3>
                   <p className="text-base text-brand-charcoal/80 leading-relaxed">
                     {card.body}
                   </p>
