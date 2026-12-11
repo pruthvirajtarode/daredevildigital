@@ -6,7 +6,7 @@ import Button from '../ui/Button';
 import { trackEvent, trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
 
-export type FunnelType = 'general' | 'audit' | 'blueprint';
+export type FunnelType = 'general' | 'audit' | 'blueprint' | 'amanah';
 
 interface ContactFormProps {
   funnel?: FunnelType;
@@ -41,10 +41,19 @@ const funnelMetaConfig: Record<FunnelType, {
     defaultServices: ['Blueprint'],
     badge: 'STRATEGIC BLUEPRINT · DEDICATED APPLICATION',
     submitLabel: 'REQUEST MY STRATEGIC BLUEPRINT'
+  },
+  amanah: {
+    source: 'D3 Amanah Demo Form',
+    contentName: 'D3 Amanah 2027 Cohort Application',
+    customEventName: 'D3AmanahDemoLead',
+    defaultServices: ['D3 Amanah (Qurban Platform)'],
+    badge: 'D3 AMANAH · MARCH 2027 COHORT DEMO',
+    submitLabel: 'BOOK MY 15-MIN D3 AMANAH DEMO'
   }
 };
 
 const servicesOptions = [
+  'D3 Amanah (Qurban Platform)',
   'Signal Audit',
   'Blueprint',
   'CRM & Automation',
@@ -62,7 +71,7 @@ export default function ContactForm({ funnel }: ContactFormProps) {
   const urlFunnel = searchParams.get('funnel');
   const activeFunnel: FunnelType =
     funnel ||
-    (urlFunnel === 'audit' || urlFunnel === 'blueprint' ? urlFunnel : 'general');
+    (urlFunnel === 'audit' || urlFunnel === 'blueprint' || urlFunnel === 'amanah' ? urlFunnel : 'general');
   const funnelConfig = funnelMetaConfig[activeFunnel];
 
   const [step, setStep] = useState(1);

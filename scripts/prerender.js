@@ -19,6 +19,7 @@ const routes = [
   '/signal-check',
   '/audit',
   '/blueprint',
+  '/d3-amanah',
   '/faq',
   '/services/performance-marketing',
   '/services/crm-automation',

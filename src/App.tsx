@@ -11,6 +11,7 @@ import SignalAuditPage from './pages/SignalAuditPage';
 import FAQPage from './pages/FAQPage';
 import AuditPage from './pages/AuditPage';
 import BlueprintPage from './pages/BlueprintPage';
+import D3AmanahPage from './pages/D3AmanahPage';
 import SignalCheckPage from './pages/SignalCheckPage';
 import LeadAgentPage from './pages/LeadAgentPage';
 import MetaPixelRouteTracker from './components/MetaPixelRouteTracker';
@@ -34,6 +35,7 @@ function App() {
           <Route path="/signal-check" element={<SignalCheckPage />} />
           <Route path="/audit" element={<AuditPage />} />
           <Route path="/blueprint" element={<BlueprintPage />} />
+          <Route path="/d3-amanah" element={<D3AmanahPage />} />
           <Route path="/faq" element={<FAQPage />} />
           
           <Route path="/work" element={<Work />} />

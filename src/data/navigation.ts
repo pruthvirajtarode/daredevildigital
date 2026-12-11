@@ -3,6 +3,7 @@ export const navigation = [
   { name: 'Services', href: '/services' },
   { name: 'Signal Audit', href: '/signal-audit' },
   { name: 'Blueprint', href: '/blueprint' },
+  { name: 'D3 Amanah', href: '/d3-amanah' },
   { name: 'About', href: '/about' },
   { name: 'FAQ', href: '/faq' }
 ];
@@ -10,6 +11,7 @@ export const navigation = [
 export const footerNavigation = {
   explore: [
     { name: 'Home', href: '/' },
+    { name: 'D3 Amanah', href: '/d3-amanah' },
     { name: 'About', href: '/about' },
     { name: 'Services', href: '/services' },
     { name: 'Work', href: '/work' },
