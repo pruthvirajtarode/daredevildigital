@@ -131,6 +131,12 @@ export default function Footer() {
           <p className="text-xs leading-5 text-brand-offwhite/50">
             &copy; 2026 Daredevil Digital. Singapore. All rights reserved.
           </p>
+          <Link
+            to="/d3-amanah"
+            className="text-xs leading-5 text-brand-offwhite/40 hover:text-brand-yellow transition-colors"
+          >
+            D3 Preview
+          </Link>
         </div>
       </div>
     </footer>
