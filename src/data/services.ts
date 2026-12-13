@@ -22,7 +22,7 @@ export const services: Service[] = [
       'Automated WhatsApp & email follow-ups',
       'Meta CAPI & offline outcome sync',
       'Lead routing & speed-to-lead rules',
-      'GoHighLevel & custom CRM builds',
+      'Custom CRM / Automation Builds',
       'Deal tracking & revenue attribution'
     ],
     challenge:
