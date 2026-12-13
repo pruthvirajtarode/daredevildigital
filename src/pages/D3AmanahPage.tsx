@@ -11,18 +11,16 @@ import {
   QrCode,
   ShieldCheck,
   Clock,
-  FileWarning,
-  Users,
-  Calendar,
   Building2,
   Lock,
   Layers,
   Maximize2,
   X,
   Sliders,
+  DollarSign,
 } from 'lucide-react';
 import SEO from '../components/ui/SEO';
-import ContactForm from '../components/sections/ContactForm';
+import D3AmanahForm from '../components/sections/D3AmanahForm';
 import { contact } from '../data/contact';
 
 type TabId = 'storefront' | 'payments' | 'whatsapp' | 'portal' | 'certificates';
@@ -32,7 +30,6 @@ interface PlatformTab {
   step: string;
   shortTitle: string;
   title: string;
-  subtitle: string;
   description: string;
   callout: string;
   image: string;
@@ -45,11 +42,10 @@ const platformTabs: PlatformTab[] = [
     id: 'storefront',
     step: '01',
     shortTitle: 'Website & Orders',
-    title: 'Instant Agency Website & Order Creation',
-    subtitle: "Don't have a website? We launch yours for you.",
+    title: 'Website & Orders',
     description:
-      'Get a fast, mobile first Qurban & Aqiqah storefront under your own brand, complete with multi country packages (Indonesia, Australia, Cambodia, Palestine & more), whole animals or 1/7th shares, and multi name Niyah capture at checkout. Walk in or phone orders can also be logged by staff in seconds.',
-    callout: 'Live multi country stock & 1/7th share auto locking',
+      'Branded storefront for multi route packages, fractional shares, Niyah lists, and walk in orders.',
+    callout: 'Live multi route stock & fractional share auto locking',
     image: '/images/amanah-storefront.png',
     alt: 'D3 Amanah branded booking storefront and 1/7th cow share pool locking screen',
     icon: Globe,
@@ -58,10 +54,9 @@ const platformTabs: PlatformTab[] = [
     id: 'payments',
     step: '02',
     shortTitle: 'Payment Dashboard',
-    title: 'Payment & Installment Dashboard',
-    subtitle: 'Real time visibility into every dollar collected and pending.',
+    title: 'Payment Dashboard',
     description:
-      'Track full payments and flexible installment plans in one clean ledger. See paid vs. outstanding balances at a glance, reconcile PayNow and online payments without manual spreadsheet matching, and automatically release unpaid slots before your slaughter cutoff.',
+      'Track full payments, PayNow deposits, and overdue installments in one live ledger.',
     callout: 'Auto tracks deposits, balances & due dates',
     image: '/images/amanah-payments.png',
     alt: 'D3 Amanah real time payment and installment reconciliation dashboard',
@@ -71,10 +66,9 @@ const platformTabs: PlatformTab[] = [
     id: 'whatsapp',
     step: '03',
     shortTitle: 'WhatsApp Automation',
-    title: 'Official WhatsApp Business Automation',
-    subtitle: 'Keep participants informed automatically from your own number.',
+    title: 'WhatsApp Automation',
     description:
-      'Connect your official WhatsApp Business API to send instant order confirmations, installment reminders, payment receipts, and slaughter completion alerts automatically. Zero copy pasting. Zero missed follow ups.',
+      'Send automated receipts, installment reminders, and slaughter updates from your verified number.',
     callout: 'Sent automatically from your verified agency WhatsApp',
     image: '/images/amanah-whatsapp.png',
     alt: 'D3 Amanah official WhatsApp Business automation workflow and message preview',
@@ -84,10 +78,9 @@ const platformTabs: PlatformTab[] = [
     id: 'portal',
     step: '04',
     shortTitle: 'Participant Portal',
-    title: 'Self Serve Participant Portal',
-    subtitle: 'Cut inbound support messages by up to 80%.',
+    title: 'Participant Portal',
     description:
-      'Every participant who signs up automatically gets access to their personal Participant Portal. They can log in anytime to view their registered Niyah names, check installment balances, pay remaining dues, track livestock status, and download their official receipts and certificates.',
+      'Self serve customer login to check Niyah details, pay balances, and download certificates.',
     callout: '24/7 self serve tracking for every participant',
     image: '/images/amanah-portal.png',
     alt: 'D3 Amanah self serve mobile Participant Portal showing order status and downloads',
@@ -97,10 +90,9 @@ const platformTabs: PlatformTab[] = [
     id: 'certificates',
     step: '05',
     shortTitle: 'QR Certificates',
-    title: 'Automated Farm to QR Certificate Generation',
-    subtitle: 'Turn overseas slaughter proof into branded PDFs in seconds.',
+    title: 'QR Certificates',
     description:
-      "Once your field team logs the ear tag and slaughter completion, D3 Amanah automatically generates a personalized, tamper proof QR PDF Certificate with the participant's exact Niyah details and delivers it directly to their Participant Portal and WhatsApp.",
+      'Log overseas ear tags and auto deliver tamper proof QR PDF certificates in seconds.',
     callout: 'Zero manual formatting, scannable QR verification',
     image: '/images/amanah-certificate.png',
     alt: 'D3 Amanah farm slaughter verification to branded QR PDF certificate preview',
@@ -108,49 +100,127 @@ const platformTabs: PlatformTab[] = [
   },
 ];
 
-const problemCards = [
+const workflowCards = [
+  {
+    icon: Layers,
+    title: 'Multi Route & Multi Tier Quota Control',
+    body: 'Real time stock locking across complex origin to destination packages, livestock grades, whole animals, and fractional shares so you never oversell a single head or share.',
+  },
   {
     icon: Clock,
-    title: 'Manual Order & Payment Chasing',
-    body: 'Staff spend late nights matching PayNow bank transfers to spreadsheets, tracking partial deposits, and manually texting customers whose second installment is overdue.',
+    title: 'Zero Installment Chasing',
+    body: 'Automated PayNow deposit tracking, scheduled WhatsApp balance reminders, and pre slaughter payment cutoffs.',
   },
   {
     icon: MessageSquare,
-    title: 'Endless "Any Update?" WhatsApp Messages',
-    body: 'Without a self serve status tracker, hundreds of participants message your hotline asking if their payment cleared, which country their animal is assigned to, or when their certificate is ready.',
+    title: '80% Fewer Support DMs',
+    body: 'Participants check their Niyah details, balance due, and slaughter status 24/7 inside their own Participant Portal.',
   },
   {
-    icon: FileWarning,
-    title: 'Last Minute Certificate Bottlenecks',
-    body: 'Manually typing participant Niyah names into Canva or Word templates after overseas slaughter leads to spelling mistakes, delays, and exhausted staff.',
+    icon: QrCode,
+    title: 'Instant QR PDF Certificates',
+    body: 'Log overseas ear tags once and automatically generate and deliver personalized, tamper proof QR certificates to every participant via Portal and WhatsApp.',
+  },
+];
+
+const automatedSideItems = [
+  {
+    icon: Globe,
+    title: 'Website & Orders',
+    body: 'Branded storefront with multi route packages, livestock grades, fractional shares, multi name Niyah capture, and fast walk in order entry.',
+  },
+  {
+    icon: CreditCard,
+    title: 'Payment Dashboard',
+    body: 'Track full payments, PayNow deposits, and overdue installments in one live ledger.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'WhatsApp Automation',
+    body: 'Trigger instant receipts, installment reminders, and slaughter updates from your verified WhatsApp Business number.',
+  },
+  {
+    icon: Smartphone,
+    title: 'Participant Portal',
+    body: 'Self serve customer login to view Niyah names, pay remaining balances, and download receipts and certificates.',
   },
 ];
 
 const comparisonRows = [
   {
     task: 'Taking Bookings',
-    oldWay: 'Google Forms, DMs, or basic store without share logic',
-    d3Way: 'Branded booking website + fast staff order entry',
+    oldWay: 'Lost DMs, clunky forms, and zero share pool logic',
+    d3Lead: '24/7 branded storefront',
+    d3Rest: '+ 10 second walk in order entry',
   },
   {
     task: 'Installments',
-    oldWay: 'Manual bank statement checks & spreadsheet formulas',
-    d3Way: 'Live payment dashboard with automated reminders',
+    oldWay: 'Late night PayNow screenshot matching & missed balances',
+    d3Lead: 'Live payment ledger',
+    d3Rest: 'with auto reminders & cutoff rules',
   },
   {
     task: 'Customer Updates',
-    oldWay: 'Staff replying to hundreds of WhatsApp DMs daily',
-    d3Way: 'Automated WhatsApp Business alerts + Participant Portal',
+    oldWay: 'Staff buried under "Any update?" WhatsApp messages',
+    d3Lead: '80% fewer DMs',
+    d3Rest: 'via automated alerts & Participant Portal',
   },
   {
     task: 'Stock & Quotas',
-    oldWay: 'Risk of overselling 1/7th shares across countries',
-    d3Way: 'Real time atomic quota locking per slaughter country',
+    oldWay: 'Risk of overselling routes, grades, or fractional shares',
+    d3Lead: 'Zero overselling',
+    d3Rest: 'with real time atomic stock locking',
   },
   {
     task: 'Certificates',
-    oldWay: 'Hours of manual editing & emailing PDFs post Raya',
-    d3Way: 'Auto generated QR PDF certificates delivered instantly',
+    oldWay: 'Days of post Raya Canva edits, typos, and manual emails',
+    d3Lead: 'Instant QR PDF certificates',
+    d3Rest: 'delivered right after slaughter',
+  },
+];
+
+const tierRows = [
+  {
+    component: 'One Time Setup',
+    blurred: true,
+    growth: 'S$800 (waived on annual)',
+    scale: 'S$1,500 (custom storefront)',
+    enterprise: 'S$2,500+ (white glove)',
+  },
+  {
+    component: 'Platform Subscription',
+    blurred: true,
+    growth: 'S$149 / mo (billed annually)',
+    scale: 'S$299 / mo (billed annually)',
+    enterprise: 'S$599 / mo (billed annually)',
+  },
+  {
+    component: 'Included Orders',
+    blurred: false,
+    growth: 'Up to 500 orders / yr',
+    scale: 'Up to 2,000 orders / yr',
+    enterprise: 'Up to 6,000 orders / yr',
+  },
+  {
+    component: 'Order Overage Fee',
+    blurred: true,
+    growth: 'S$2.00 per extra order',
+    scale: 'S$1.50 per extra order',
+    enterprise: 'S$1.00 per extra order',
+  },
+  {
+    component: 'WhatsApp Cloud API',
+    blurred: false,
+    growth: 'Utility alerts included + prepaid wallet',
+    scale: 'Higher utility pool + lower msg rate',
+    enterprise: 'Direct Meta Billing (BYO WABA)',
+  },
+  {
+    component: 'Web & Portal',
+    blurred: false,
+    growth: 'Hosted subdomain + Participant Portal',
+    scale: 'Custom domain + Storefront + Portal',
+    enterprise: 'Multi brand storefronts + Custom webhooks',
   },
 ];
 
@@ -165,8 +235,9 @@ export default function D3AmanahPage() {
 
   const currentTab = platformTabs.find((t) => t.id === activeTab) || platformTabs[0];
 
-  // Live impact calculator figures based on typical Qurban agency admin workload
+  // Live impact calculator figures with transparent SG peak-season admin cost backing (S$22/hr)
   const adminHoursSaved = Math.round(shareVolume * 0.42);
+  const adminCostBurnSaved = adminHoursSaved * 22;
   const whatsappDmsAvoided = Math.round(shareVolume * 3.2);
   const autoCertificates = shareVolume;
 
@@ -181,7 +252,7 @@ export default function D3AmanahPage() {
     <div className="min-h-screen bg-brand-offwhite overflow-x-clip">
       <SEO
         title="D3 Amanah | Qurban & Aqiqah Operations Platform"
-        description="D3 Amanah gives Singapore and Malaysia Qurban & Aqiqah agencies a branded booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self serve Participant Portal."
+        description="Automate your Qurban & Aqiqah operations before May 2027. Booking website, payment & installment tracking, automated WhatsApp Business alerts, Participant Portal, and instant QR certificates all in one platform."
         canonicalUrl="https://www.daredevildigital.com/d3-amanah"
         noIndex
       />
@@ -192,7 +263,7 @@ export default function D3AmanahPage() {
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 80% 20%, #F8CE1B 0%, transparent 45%), radial-gradient(circle at 15% 85%, #800E36 0%, transparent 45%)',
+              'radial-gradient(circle at 80% 20%, #F5C400 0%, transparent 45%), radial-gradient(circle at 15% 85%, #6F2420 0%, transparent 45%)',
           }}
         />
 
@@ -206,14 +277,12 @@ export default function D3AmanahPage() {
               transition={{ duration: 0.55, ease: 'easeOut' }}
             >
               <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-brand-purewhite leading-[1.1]">
-                Stop Drowning in Qurban Admin.{' '}
-                <span className="text-brand-yellow">
-                  Run Your Entire Operation on Autopilot.
-                </span>
+                Automate Your Qurban & Aqiqah Operations{' '}
+                <span className="text-brand-yellow">Before May 2027.</span>
               </h1>
 
               <p className="mt-6 text-lg md:text-xl text-brand-offwhite/85 leading-relaxed max-w-xl">
-                D3 Amanah gives your agency a conversion ready booking website, automated WhatsApp Business alerts, live payment & quota dashboards, instant QR certificates, and a self serve Participant Portal, built to get you fully operational by March 2027 ahead of Hari Raya Haji.
+                Booking website, Payment / Installment tracking, automated WhatsApp Business alerts, Participant Portal, and instant QR certificates all in one platform.
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
@@ -288,7 +357,7 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* SECTION 1: THE PROBLEM */}
+      {/* SECTION 1: BUILT FOR QURBAN FULFILMENT */}
       <section className="py-16 lg:py-24 bg-brand-purewhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <motion.div
@@ -299,18 +368,18 @@ export default function D3AmanahPage() {
             transition={{ duration: 0.5 }}
           >
             <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
-              THE PROBLEM
+              PURPOSE BUILT FOR AGENCIES
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
-              Every Dhul Hijjah, Growth Breaks Your Back Office
+              Built for Qurban Fulfilment. Not Generic E Commerce.
             </h2>
             <p className="mt-6 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
-              Your demand grows every year, but if you are still running bookings through Google Forms, PayNow screenshot verification, and manual WhatsApp replies, peak season turns into an administrative nightmare.
+              Spreadsheets and standard online stores break when managing multi country quotas, logistics routes, and split payments. D3 Amanah handles the exact workflows your team manages manually today:
             </p>
           </motion.div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-            {problemCards.map((card, idx) => {
+          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            {workflowCards.map((card, idx) => {
               const Icon = card.icon;
               return (
                 <motion.div
@@ -319,7 +388,7 @@ export default function D3AmanahPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.45, delay: idx * 0.08 }}
-                  whileHover={{ y: -6 }}
+                  whileHover={{ y: -5 }}
                   className="rounded-3xl border border-brand-charcoal/10 bg-brand-offwhite p-7 sm:p-8 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
                 >
                   <div className="flex items-center gap-4 mb-4">
@@ -340,7 +409,7 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* SECTION 2: THE GAP */}
+      {/* SECTION 2: EVERYTHING AUTOMATED, FROM BOOKING TO CERTIFICATE */}
       <section className="py-16 lg:py-20 bg-brand-navy text-brand-offwhite">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
@@ -350,37 +419,39 @@ export default function D3AmanahPage() {
             transition={{ duration: 0.5 }}
             className="rounded-3xl border border-white/10 bg-white/5 p-8 sm:p-12 lg:p-14"
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-yellow mb-4">
-              THE GAP
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-purewhite tracking-tight leading-[1.1] max-w-3xl">
-              Why Generic Websites & Spreadsheets Fail Qurban Agencies
-            </h2>
-            <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-7 space-y-4 text-lg text-brand-offwhite/85 leading-relaxed">
-                <p>
-                  Standard online store builders and generic CRMs were not built for Islamic fulfilment. They do not understand 1/7th cow share pooling, multi name Niyah lists, installment cutoffs before slaughter day, or overseas farm ear tag verification.
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="lg:col-span-5">
+                <p className="text-xs font-bold uppercase tracking-widest text-brand-yellow mb-4">
+                  COMPLETE FULFILMENT ENGINE
                 </p>
-                <p>
-                  And if your agency does not even have a dedicated booking website yet, patching together social media links, forms, and manual bank transfers caps how much volume you can safely handle.
+                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-brand-purewhite tracking-tight leading-[1.1]">
+                  Everything Automated, From Booking to Certificate.
+                </h2>
+                <p className="mt-6 text-lg text-brand-offwhite/85 leading-relaxed">
+                  Don't have a website or need help driving traffic through social media management? We can launch and grow your presence for you or plug our backend straight into your existing site.
                 </p>
               </div>
-              <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                {[
-                  { icon: Layers, text: '1/7th cow share pooling & atomic stock locking' },
-                  { icon: Users, text: 'Multi name Niyah lists captured cleanly at checkout' },
-                  { icon: Calendar, text: 'Automated installment cutoffs before slaughter day' },
-                  { icon: ShieldCheck, text: 'Overseas farm ear tag verification to QR PDF' },
-                ].map((item) => {
+
+              <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
+                {automatedSideItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <motion.div
-                      key={item.text}
+                      key={item.title}
                       whileHover={{ x: 4 }}
-                      className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-sm font-medium text-white border border-white/5 hover:border-brand-yellow/40 transition-colors"
+                      className="flex items-start gap-4 rounded-2xl bg-white/10 p-5 border border-white/10 hover:border-brand-yellow/40 transition-colors"
                     >
-                      <Icon className="h-5 w-5 text-brand-yellow shrink-0" />
-                      <span>{item.text}</span>
+                      <div className="h-10 w-10 rounded-xl bg-brand-yellow/15 text-brand-yellow flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-display text-base sm:text-lg font-bold text-white">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-brand-offwhite/80 mt-1 leading-relaxed">
+                          {item.body}
+                        </p>
+                      </div>
                     </motion.div>
                   );
                 })}
@@ -390,7 +461,7 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* SECTION 3: THE SOLUTION (INTERACTIVE 5 TAB SHOWCASE) */}
+      {/* SECTION 3: INTERACTIVE 5 TAB PLATFORM SHOWCASE */}
       <section className="py-16 lg:py-24 bg-brand-offwhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <motion.div
@@ -404,10 +475,10 @@ export default function D3AmanahPage() {
               END TO END PLATFORM
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
-              One Platform. From First Website Click to Verified QR Certificate.
+              One Platform. From First Booking to Verified QR Certificate.
             </h2>
             <p className="mt-6 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
-              Whether you need a complete booking website launched from scratch or want to plug a powerhouse backend into your existing brand, D3 Amanah automates the entire lifecycle.
+              Need a booking website and social media growth, or just a powerhouse backend for your existing brand? D3 Amanah automates every step below:
             </p>
           </motion.div>
 
@@ -486,14 +557,9 @@ export default function D3AmanahPage() {
                               transition={{ duration: 0.25 }}
                               className="overflow-hidden"
                             >
-                              <div className="pt-2.5 space-y-1.5">
-                                <p className="text-xs sm:text-sm font-semibold text-brand-yellow">
-                                  {tab.subtitle}
-                                </p>
-                                <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                                  {tab.description}
-                                </p>
-                              </div>
+                              <p className="pt-2 text-xs sm:text-sm text-white/85 leading-relaxed">
+                                {tab.description}
+                              </p>
                             </motion.div>
                           )}
                         </AnimatePresence>
@@ -549,9 +615,9 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* INTERACTIVE SEASONAL IMPACT ESTIMATOR */}
+      {/* INTERACTIVE SEASONAL IMPACT & COST BURN ESTIMATOR */}
       <section className="py-14 lg:py-20 bg-brand-purewhite border-t border-brand-charcoal/5">
-        <div className="mx-auto max-w-5xl px-6 lg:px-8">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -563,10 +629,10 @@ export default function D3AmanahPage() {
               <div>
                 <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-yellow mb-2">
                   <Sliders className="h-4 w-4" />
-                  <span>INTERACTIVE SEASONAL IMPACT ESTIMATOR</span>
+                  <span>INTERACTIVE SEASONAL IMPACT & COST ESTIMATOR</span>
                 </div>
                 <h2 className="font-display text-3xl sm:text-4xl font-bold text-brand-purewhite tracking-tight leading-[1.15]">
-                  See How Much Peak Season Admin You Eliminate
+                  See How Much Peak Season Admin & Cost You Eliminate
                 </h2>
                 <p className="mt-2 text-base text-brand-offwhite/80">
                   Slide to match your agency's annual Qurban & Aqiqah share volume.
@@ -601,12 +667,23 @@ export default function D3AmanahPage() {
               </div>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-2xl bg-brand-yellow/15 border border-brand-yellow/40 p-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-yellow flex items-center gap-1.5">
+                  <DollarSign className="h-3.5 w-3.5" /> Est. Admin Cost Burned
+                </p>
+                <p className="font-display text-3xl font-bold text-brand-yellow mt-1">
+                  S${adminCostBurnSaved.toLocaleString()}
+                </p>
+                <p className="text-xs text-white/80 mt-1">
+                  Saved per season in staff hours
+                </p>
+              </div>
               <div className="rounded-2xl bg-white/10 border border-white/10 p-5">
                 <p className="text-xs font-bold uppercase tracking-wider text-white/70">
                   Admin Hours Saved
                 </p>
-                <p className="font-display text-3xl font-bold text-brand-yellow mt-1">
+                <p className="font-display text-3xl font-bold text-white mt-1">
                   {adminHoursSaved.toLocaleString()} hrs
                 </p>
                 <p className="text-xs text-white/75 mt-1">
@@ -636,11 +713,15 @@ export default function D3AmanahPage() {
                 </p>
               </div>
             </div>
+
+            <p className="mt-5 text-xs text-white/60 leading-relaxed">
+              *Financial estimate based on S$22/hr average Singapore peak season admin & customer support cost across PayNow reconciliation, manual WhatsApp replies, and certificate formatting.
+            </p>
           </motion.div>
         </div>
       </section>
 
-      {/* SECTION 4: AT A GLANCE COMPARISON */}
+      {/* SECTION 4: BEFORE VS. AFTER D3 AMANAH */}
       <section className="py-16 lg:py-24 bg-brand-offwhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
@@ -651,10 +732,10 @@ export default function D3AmanahPage() {
             transition={{ duration: 0.5 }}
           >
             <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
-              AT A GLANCE COMPARISON
+              BEFORE VS. AFTER D3 AMANAH
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
-              Before vs. After D3 Amanah
+              Replace Peak Season Chaos With Predictable Automation
             </h2>
           </motion.div>
 
@@ -667,10 +748,10 @@ export default function D3AmanahPage() {
                     Operational Task
                   </th>
                   <th className="py-4 px-6 text-xs font-bold uppercase tracking-wider w-[39%] text-white/80">
-                    The Old Way (Manual Admin)
+                    The Old Way (Manual Bottlenecks)
                   </th>
                   <th className="py-4 px-6 text-xs font-bold uppercase tracking-wider w-[39%] text-brand-yellow">
-                    With D3 Amanah
+                    With D3 Amanah (Automated Outcomes)
                   </th>
                 </tr>
               </thead>
@@ -686,10 +767,12 @@ export default function D3AmanahPage() {
                         <span>{row.oldWay}</span>
                       </div>
                     </td>
-                    <td className="py-5 px-6 text-base font-semibold text-brand-navy bg-brand-yellow/10">
+                    <td className="py-5 px-6 text-base text-brand-navy bg-brand-yellow/10">
                       <div className="flex items-start gap-2.5">
                         <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{row.d3Way}</span>
+                        <span>
+                          <strong className="font-bold">{row.d3Lead}</strong> {row.d3Rest}
+                        </span>
                       </div>
                     </td>
                   </tr>
@@ -712,18 +795,18 @@ export default function D3AmanahPage() {
                   <XCircle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
                   <div>
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-600">
-                      The Old Way
+                      The Old Way (Manual Bottlenecks)
                     </span>
                     {row.oldWay}
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 text-sm font-semibold text-brand-navy rounded-xl bg-brand-yellow/15 p-3">
+                <div className="flex items-start gap-2.5 text-sm text-brand-navy rounded-xl bg-brand-yellow/15 p-3">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                      With D3 Amanah
+                      With D3 Amanah (Automated Outcomes)
                     </span>
-                    {row.d3Way}
+                    <strong className="font-bold">{row.d3Lead}</strong> {row.d3Rest}
                   </div>
                 </div>
               </div>
@@ -732,10 +815,139 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* SECTION 5: SINGAPORE TRUST & URGENCY CLOSER + DEMO FORM (Light background so it contrasts cleanly with the Navy Footer) */}
+      {/* SECTION 5: TIERED PLANS STRUCTURE (PRICING BLURRED UNTIL WALKTHROUGH) */}
+      <section className="py-16 lg:py-24 bg-brand-purewhite border-t border-brand-charcoal/5">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <motion.div
+            className="max-w-3xl mx-auto text-center mb-12"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5 }}
+          >
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
+              FLEXIBLE AGENCY TIERS
+            </p>
+            <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
+              Plans Built to Scale With Your Annual Volume
+            </h2>
+            <p className="mt-5 text-lg text-brand-charcoal/80 leading-relaxed">
+              Every tier includes annual season protection and dedicated onboarding. Complete the quick walkthrough form below to unlock your exact Founding Cohort pricing.
+            </p>
+          </motion.div>
+
+          {/* Desktop Tiered Table with Blurred Pricing */}
+          <div className="hidden md:block rounded-3xl border border-brand-navy/10 overflow-hidden shadow-lg bg-white">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-brand-navy text-white">
+                  <th className="py-5 px-6 text-xs font-bold uppercase tracking-wider w-[22%]">
+                    Component
+                  </th>
+                  <th className="py-5 px-6 text-sm font-display font-bold w-[26%]">
+                    Tier 1: Growth
+                  </th>
+                  <th className="py-5 px-6 text-sm font-display font-bold w-[26%] text-brand-yellow bg-white/5">
+                    Tier 2: Scale
+                  </th>
+                  <th className="py-5 px-6 text-sm font-display font-bold w-[26%]">
+                    Tier 3: Enterprise
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-brand-charcoal/10">
+                {tierRows.map((row) => (
+                  <tr key={row.component} className="hover:bg-brand-offwhite/60 transition-colors">
+                    <td className="py-4 px-6 font-display font-bold text-brand-navy text-sm">
+                      {row.component}
+                    </td>
+                    {[row.growth, row.scale, row.enterprise].map((val, colIdx) => (
+                      <td
+                        key={`${row.component}-${colIdx}`}
+                        className={`py-4 px-6 text-sm ${
+                          colIdx === 1 ? 'bg-brand-yellow/10 font-semibold text-brand-navy' : 'text-brand-charcoal/85'
+                        }`}
+                      >
+                        {row.blurred ? (
+                          <div className="inline-flex items-center gap-2">
+                            <span
+                              className="blur-[6px] select-none pointer-events-none font-bold text-brand-navy"
+                              aria-hidden="true"
+                            >
+                              {val}
+                            </span>
+                            <Lock className="h-3.5 w-3.5 text-brand-navy/45 shrink-0" />
+                          </div>
+                        ) : (
+                          <span>{val}</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Tier Cards with Blurred Pricing */}
+          <div className="md:hidden space-y-4">
+            {[
+              { name: 'Tier 1: Growth', key: 'growth' as const, highlight: false },
+              { name: 'Tier 2: Scale', key: 'scale' as const, highlight: true },
+              { name: 'Tier 3: Enterprise', key: 'enterprise' as const, highlight: false },
+            ].map((tier) => (
+              <div
+                key={tier.name}
+                className={`rounded-2xl border p-5 shadow-sm space-y-3 ${
+                  tier.highlight
+                    ? 'border-brand-navy bg-brand-yellow/10'
+                    : 'border-brand-navy/10 bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between border-b border-brand-navy/10 pb-3">
+                  <h3 className="font-display text-lg font-bold text-brand-navy">{tier.name}</h3>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-navy/10 px-2.5 py-1 text-[10px] font-bold text-brand-navy">
+                    <Lock className="h-3 w-3" /> Pricing on Demo
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {tierRows.map((row) => (
+                    <div key={row.component} className="flex items-center justify-between gap-3 text-xs">
+                      <span className="font-bold text-brand-navy/80">{row.component}</span>
+                      {row.blurred ? (
+                        <span
+                          className="blur-[6px] select-none pointer-events-none font-bold text-brand-navy text-right"
+                          aria-hidden="true"
+                        >
+                          {row[tier.key]}
+                        </span>
+                      ) : (
+                        <span className="text-brand-charcoal/85 text-right">{row[tier.key]}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 text-center">
+            <button
+              type="button"
+              onClick={scrollToDemo}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-navy px-7 py-3.5 text-sm font-bold text-brand-yellow hover:bg-brand-yellow hover:text-brand-navy transition-colors shadow-md cursor-pointer"
+            >
+              <Lock className="h-4 w-4" />
+              <span>Unlock Your Tier Pricing on a 15 Min Walkthrough</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 6: CLOSING CTA + CUSTOM 4 CARD D3 AMANAH FORM (Light off-white section contrasts cleanly with Navy Footer) */}
       <section
         id="amanah-demo"
-        className="py-16 lg:py-24 bg-brand-purewhite border-t border-brand-charcoal/5"
+        className="py-16 lg:py-24 bg-brand-offwhite border-t border-brand-charcoal/5"
       >
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
@@ -772,19 +984,17 @@ export default function D3AmanahPage() {
             </div>
           </motion.div>
 
-          {/* Embedded Demo Intake Form on clean off-white card against pure-white section */}
+          {/* Custom 4 Card D3 Amanah Walkthrough Application Form */}
           <div className="mx-auto max-w-4xl mt-14">
-            <div className="rounded-3xl bg-brand-offwhite border border-brand-charcoal/10 text-brand-charcoal p-6 sm:p-10 shadow-sm">
-              <div className="text-center mb-8">
-                <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
-                  MARCH 2027 ONBOARDING APPLICATION
-                </p>
-                <h3 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy tracking-tight">
-                  Prefer Email? Request Your Live Walkthrough Below
-                </h3>
-              </div>
-              <ContactForm funnel="amanah" />
+            <div className="text-center mb-8">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
+                MARCH 2027 ONBOARDING APPLICATION
+              </p>
+              <h3 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy tracking-tight">
+                Book Your 15 Min Live Walkthrough Below
+              </h3>
             </div>
+            <D3AmanahForm />
           </div>
         </div>
       </section>
