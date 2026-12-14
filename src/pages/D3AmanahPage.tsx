@@ -258,7 +258,7 @@ export default function D3AmanahPage() {
       />
 
       {/* HERO SECTION */}
-      <section className="relative bg-brand-navy text-white pt-12 pb-16 lg:pt-20 lg:pb-24 overflow-hidden">
+      <section className="relative bg-brand-navy text-white pt-8 pb-12 lg:pt-12 lg:pb-14 overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
@@ -358,7 +358,7 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 1: BUILT FOR QURBAN FULFILMENT */}
-      <section className="py-16 lg:py-24 bg-brand-purewhite">
+      <section className="py-10 lg:py-14 bg-brand-purewhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <motion.div
             className="max-w-3xl mx-auto text-center"
@@ -367,18 +367,18 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
               PURPOSE BUILT FOR AGENCIES
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
               Built for Qurban Fulfilment. Not Generic E Commerce.
             </h2>
-            <p className="mt-6 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
+            <p className="mt-4 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
               Spreadsheets and standard online stores break when managing multi country quotas, logistics routes, and split payments. D3 Amanah handles the exact workflows your team manages manually today:
             </p>
           </motion.div>
 
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          <div className="mt-9 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7">
             {workflowCards.map((card, idx) => {
               const Icon = card.icon;
               return (
@@ -410,14 +410,14 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 2: EVERYTHING AUTOMATED, FROM BOOKING TO CERTIFICATE */}
-      <section className="py-16 lg:py-20 bg-brand-navy text-brand-offwhite">
+      <section className="py-10 lg:py-12 bg-brand-navy text-brand-offwhite">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
-            className="rounded-3xl border border-white/10 bg-white/5 p-8 sm:p-12 lg:p-14"
+            className="rounded-3xl border border-white/10 bg-white/5 p-7 sm:p-10 lg:p-12"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-5">
@@ -462,7 +462,7 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 3: INTERACTIVE 5 TAB PLATFORM SHOWCASE */}
-      <section className="py-16 lg:py-24 bg-brand-offwhite">
+      <section className="py-10 lg:py-14 bg-brand-offwhite">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <motion.div
             className="max-w-3xl mx-auto text-center"
@@ -471,19 +471,19 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
               END TO END PLATFORM
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
               One Platform. From First Booking to Verified QR Certificate.
             </h2>
-            <p className="mt-6 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
+            <p className="mt-4 text-lg md:text-xl text-brand-charcoal/80 leading-relaxed">
               Need a booking website and social media growth, or just a powerhouse backend for your existing brand? D3 Amanah automates every step below:
             </p>
           </motion.div>
 
           {/* Mobile Quick Pill Bar */}
-          <div className="mt-10 flex flex-wrap justify-center gap-2 lg:hidden">
+          <div className="mt-7 flex flex-wrap justify-center gap-2 lg:hidden">
             {platformTabs.map((tab) => {
               const isSelected = tab.id === activeTab;
               return (
@@ -503,7 +503,7 @@ export default function D3AmanahPage() {
             })}
           </div>
 
-          <div className="mt-8 lg:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <div className="mt-6 lg:mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Left Column: 5 Interactive Tabs */}
             <div className="lg:col-span-5 space-y-3">
               {platformTabs.map((tab) => {
@@ -616,7 +616,7 @@ export default function D3AmanahPage() {
       </section>
 
       {/* INTERACTIVE SEASONAL IMPACT & COST BURN ESTIMATOR */}
-      <section className="py-14 lg:py-20 bg-brand-purewhite border-t border-brand-charcoal/5">
+      <section className="py-10 lg:py-12 bg-brand-purewhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -722,16 +722,16 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 4: BEFORE VS. AFTER D3 AMANAH */}
-      <section className="py-16 lg:py-24 bg-brand-offwhite border-t border-brand-charcoal/5">
+      <section className="py-10 lg:py-14 bg-brand-offwhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
-            className="max-w-3xl mx-auto text-center mb-12"
+            className="max-w-3xl mx-auto text-center mb-8"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
               BEFORE VS. AFTER D3 AMANAH
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
@@ -816,22 +816,22 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 5: TIERED PLANS STRUCTURE (PRICING BLURRED UNTIL WALKTHROUGH) */}
-      <section className="py-16 lg:py-24 bg-brand-purewhite border-t border-brand-charcoal/5">
+      <section className="py-10 lg:py-14 bg-brand-purewhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
-            className="max-w-3xl mx-auto text-center mb-12"
+            className="max-w-3xl mx-auto text-center mb-8"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
               FLEXIBLE AGENCY TIERS
             </p>
             <h2 className="font-display text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.1]">
               Plans Built to Scale With Your Annual Volume
             </h2>
-            <p className="mt-5 text-lg text-brand-charcoal/80 leading-relaxed">
+            <p className="mt-4 text-lg text-brand-charcoal/80 leading-relaxed">
               Every tier includes annual season protection and dedicated onboarding. Complete the quick walkthrough form below to unlock your exact Founding Cohort pricing.
             </p>
           </motion.div>
@@ -947,7 +947,7 @@ export default function D3AmanahPage() {
       {/* SECTION 6: CLOSING CTA + CUSTOM 4 CARD D3 AMANAH FORM (Light off-white section contrasts cleanly with Navy Footer) */}
       <section
         id="amanah-demo"
-        className="py-16 lg:py-24 bg-brand-offwhite border-t border-brand-charcoal/5"
+        className="py-10 lg:py-14 bg-brand-offwhite border-t border-brand-charcoal/5"
       >
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
@@ -955,7 +955,7 @@ export default function D3AmanahPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
-            className="rounded-3xl bg-brand-navy text-brand-offwhite px-6 py-12 sm:px-12 sm:py-16 text-center shadow-2xl"
+            className="rounded-3xl bg-brand-navy text-brand-offwhite px-6 py-10 sm:px-10 sm:py-12 text-center shadow-2xl"
           >
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.1] text-brand-purewhite max-w-4xl mx-auto">
               Get Ready for Hari Raya Haji{' '}
@@ -985,8 +985,8 @@ export default function D3AmanahPage() {
           </motion.div>
 
           {/* Custom 4 Card D3 Amanah Walkthrough Application Form */}
-          <div className="mx-auto max-w-4xl mt-14">
-            <div className="text-center mb-8">
+          <div className="mx-auto max-w-4xl mt-10">
+            <div className="text-center mb-6">
               <p className="text-xs font-bold uppercase tracking-widest text-brand-burgundy mb-3">
                 MARCH 2027 ONBOARDING APPLICATION
               </p>
