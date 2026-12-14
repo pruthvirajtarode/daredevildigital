@@ -1,5 +1,27 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'crypto';
+import { resolveMx } from 'dns/promises';
+
+async function hasValidMailDomain(email: string): Promise<boolean> {
+  const domain = email.trim().toLowerCase().split('@')[1];
+  if (!domain) return false;
+  try {
+    const mxPromise = resolveMx(domain);
+    const timeoutPromise = new Promise<'timeout'>((resolve) =>
+      setTimeout(() => resolve('timeout'), 2000)
+    );
+    const result = await Promise.race([mxPromise, timeoutPromise]);
+    if (result === 'timeout') return true; // Fail open on slow DNS, never block real users
+    return Array.isArray(result) && result.length > 0;
+  } catch (err: any) {
+    const code = err?.code;
+    // Only reject when DNS definitively reports no domain / no mail server
+    if (code === 'ENOTFOUND' || code === 'ENODATA' || code === 'SERVFAIL') {
+      return false;
+    }
+    return true;
+  }
+}
 
 const sha256 = (value?: string) =>
   value ? createHash('sha256').update(value.trim().toLowerCase()).digest('hex') : undefined;
@@ -166,9 +188,23 @@ export default async function handler(
     }
 
     // Simple email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(data.email)) {
-      return res.status(400).json({ success: false, message: 'Invalid email address' });
+      return res.status(400).json({
+        success: false,
+        field: 'email',
+        message: 'Please enter a valid email address.'
+      });
+    }
+
+    // Real DNS MX check to catch non-existent / misspelled domains (e.g. hmoial.com)
+    const mailDomainValid = await hasValidMailDomain(data.email);
+    if (!mailDomainValid) {
+      return res.status(400).json({
+        success: false,
+        field: 'email',
+        message: 'This email domain does not appear to exist. Please check for typos (e.g. gmail.com or your company domain).'
+      });
     }
 
     const webhookUrl =

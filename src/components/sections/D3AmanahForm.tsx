@@ -236,7 +236,14 @@ export default function D3AmanahForm() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to submit form');
+        const errData = await response.json().catch(() => ({}));
+        setIsSubmitting(false);
+        if (errData?.field === 'email') {
+          setErrors({ email: errData.message || 'Please enter a valid email address.' });
+        } else {
+          setErrors({ submit: errData?.message || 'Something went wrong while sending your request. Please try again.' });
+        }
+        return;
       }
 
       const eventParams = {
