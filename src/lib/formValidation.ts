@@ -44,6 +44,21 @@ const BLOCKED_FAKE_DOMAINS = new Set([
   '10minutemail.com',
 ]);
 
+const COMMON_TYPO_DOMAINS: Record<string, string> = {
+  'hmoial.com': 'hotmail.com or gmail.com',
+  'hmial.com': 'hotmail.com',
+  'hotmial.com': 'hotmail.com',
+  'hotamil.com': 'hotmail.com',
+  'gmial.com': 'gmail.com',
+  'gamil.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gmil.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'outlok.com': 'outlook.com',
+  'yaho.com': 'yahoo.com',
+  'iclud.com': 'icloud.com',
+};
+
 const TYPO_TLDS = new Set(['con', 'coom', 'cmo', 'ocm', 'om', 'cm', 'gamil', 'gnail']);
 
 export function validatePersonName(value: string, label = 'Name', minLength = 2): string | null {
@@ -120,6 +135,10 @@ export function validateEmailAddress(value: string): string | null {
 
   if (BLOCKED_FAKE_DOMAINS.has(domain)) {
     return 'Please use your real business or personal email address.';
+  }
+
+  if (COMMON_TYPO_DOMAINS[domain]) {
+    return `Did you mean "${COMMON_TYPO_DOMAINS[domain]}"? Please check your email spelling.`;
   }
 
   // Catch common misspelled consumer domains (e.g. hmoial.com, gmial.com, hotmal.com, outlok.com)
