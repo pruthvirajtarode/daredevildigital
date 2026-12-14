@@ -378,7 +378,7 @@ export default function ConfigurationHealthScore({ defaultOpenQuiz = false }: Co
     <section
       id="health-score"
       ref={ref}
-      className="py-12 lg:py-20 bg-brand-offwhite text-brand-charcoal relative overflow-hidden border-b border-brand-charcoal/5"
+      className="py-8 lg:py-12 bg-brand-offwhite text-brand-charcoal relative overflow-hidden border-b border-brand-charcoal/5"
     >
       {/* Background ambient lighting */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand-burgundy/5 rounded-full blur-3xl pointer-events-none" />
