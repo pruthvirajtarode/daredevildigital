@@ -174,6 +174,8 @@ export default async function handler(
     const webhookUrl =
       data.funnelType === 'signal_check' && process.env.WIX_QUIZ_WEBHOOK_URL
         ? process.env.WIX_QUIZ_WEBHOOK_URL
+        : data.funnelType === 'amanah' && process.env.WIX_AMANAH_WEBHOOK_URL
+        ? process.env.WIX_AMANAH_WEBHOOK_URL
         : process.env.WIX_CONTACT_WEBHOOK_URL;
 
     if (!webhookUrl) {
@@ -184,25 +186,44 @@ export default async function handler(
 
     const leadSource = buildLeadSource(req, data);
 
-    // Structure the payload for Wix Automations
-    const payload = {
-      source: data.source || 'Daredevil Digital Website',
-      formType: 'Website Inquiry',
-      submittedAt: new Date().toISOString(),
-      firstName: data.firstName,
-      lastName: data.lastName,
-      businessName: data.businessName,
-      website: data.website,
-      services: data.services?.join(', ') || '',
-      monthlyRevenue: data.monthlyRevenue,
-      paidAdsBudget: data.paidAdsBudget,
-      marketingChallenge: data.challenge,
-      email: data.email,
-      phone: data.phone,
-      anythingElse: data.enquiry,
-      // Lead source / session info (Wix Analytics can't see this Vercel-hosted site)
-      ...leadSource
-    };
+    // Structure the payload for Wix Automations (dedicated clean fields for D3 Amanah)
+    const isDedicatedAmanah =
+      data.funnelType === 'amanah' && Boolean(process.env.WIX_AMANAH_WEBHOOK_URL);
+
+    const payload = isDedicatedAmanah
+      ? {
+          source: data.source || 'D3 Amanah Form',
+          formType: 'D3 Amanah Walkthrough',
+          submittedAt: new Date().toISOString(),
+          fullName: clean(data.fullName) || `${data.firstName} ${data.lastName}`.trim(),
+          agencyName: clean(data.businessName),
+          whatsapp: clean(data.phone),
+          email: clean(data.email),
+          website: clean(data.website) || 'None',
+          setupNeed: clean(data.challenge),
+          annualScale: clean(data.monthlyRevenue),
+          recommendedTier: clean(data.recommendedTierDetail || data.paidAdsBudget),
+          demoNotes: clean(data.demoNotes, 1000) || 'None',
+          ...leadSource
+        }
+      : {
+          source: data.source || 'Daredevil Digital Website',
+          formType: 'Website Inquiry',
+          submittedAt: new Date().toISOString(),
+          firstName: data.firstName,
+          lastName: data.lastName,
+          businessName: data.businessName,
+          website: data.website,
+          services: data.services?.join(', ') || '',
+          monthlyRevenue: data.monthlyRevenue,
+          paidAdsBudget: data.paidAdsBudget,
+          marketingChallenge: data.challenge,
+          email: data.email,
+          phone: data.phone,
+          anythingElse: data.enquiry,
+          // Lead source / session info (Wix Analytics can't see this Vercel-hosted site)
+          ...leadSource
+        };
 
     // Audit trail in Vercel → Logs (no message body, just source + contact)
     console.log('New enquiry:', JSON.stringify({

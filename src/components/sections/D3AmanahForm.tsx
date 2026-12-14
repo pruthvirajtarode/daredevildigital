@@ -119,6 +119,7 @@ export default function D3AmanahForm() {
     ].join(' | ');
 
     const payload = {
+      fullName: formData.fullName.trim(),
       firstName,
       lastName,
       businessName: formData.agencyName.trim(),
@@ -126,20 +127,22 @@ export default function D3AmanahForm() {
       services: ['D3 Amanah', matchedTier.tierName, formData.setupNeed],
       monthlyRevenue: formData.annualScale,
       paidAdsBudget: `Backend Pack: ${matchedTier.backendTierDetail}`,
+      recommendedTierDetail: matchedTier.backendTierDetail,
       challenge: formData.setupNeed,
       phone: formData.whatsapp.trim(),
       email: formData.email.trim(),
+      demoNotes: formData.demoNotes.trim() || 'Full D3 Amanah 15 min walkthrough',
       enquiry: structuredSummary,
       _honey: formData._honey,
-      source: 'D3 Amanah Demo Form',
+      source: 'D3 Amanah Form',
       funnelType: 'amanah',
       recommendedTier: matchedTier.tierCode,
       attribution: getAttribution(),
       meta: {
         eventId: metaEventId,
-        customEventName: 'D3AmanahDemoLead',
+        customEventName: 'D3 Amanah Form',
         customEventId,
-        contentName: 'D3 Amanah 2027 Cohort Walkthrough',
+        contentName: 'D3 Amanah Form',
         fbp: getCookie('_fbp'),
         fbc: getCookie('_fbc'),
         eventSourceUrl: window.location.href,
@@ -158,13 +161,13 @@ export default function D3AmanahForm() {
       }
 
       const eventParams = {
-        content_name: 'D3 Amanah 2027 Cohort Walkthrough',
+        content_name: 'D3 Amanah Form',
         content_category: matchedTier.tierName,
         funnel_type: 'amanah',
       };
 
       trackEvent('Lead', eventParams, metaEventId);
-      trackCustomEvent('D3AmanahDemoLead', eventParams, customEventId);
+      trackCustomEvent('D3 Amanah Form', eventParams, customEventId);
 
       setIsSubmitting(false);
       setIsSuccess(true);
