@@ -4,6 +4,14 @@ import { ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Button from '../ui/Button';
 import { trackEvent, trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
+import {
+  sanitizePhoneInput,
+  validatePersonName,
+  validateBusinessName,
+  validatePhoneNumber,
+  validateOptionalUrl,
+  validateEmailAddress,
+} from '../../lib/formValidation';
 
 const SETUP_NEEDS = [
   'Full booking website + backend automation',
@@ -39,11 +47,16 @@ const ANNUAL_SCALE_OPTIONS: ScaleOption[] = [
   },
 ];
 
+type FieldErrors = Partial<Record<
+  'fullName' | 'agencyName' | 'whatsapp' | 'website' | 'setupNeed' | 'annualScale' | 'email' | 'submit',
+  string
+>>;
+
 export default function D3AmanahForm() {
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [stepError, setStepError] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -58,42 +71,65 @@ export default function D3AmanahForm() {
   });
 
   const updateField = (field: keyof typeof formData, value: string) => {
-    setStepError('');
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    const cleanVal = field === 'whatsapp' ? sanitizePhoneInput(value) : value;
+    setFormData((prev) => ({ ...prev, [field]: cleanVal }));
+    setErrors((prev) => {
+      if (!prev[field as keyof FieldErrors] && !prev.submit) return prev;
+      const next = { ...prev };
+      delete next[field as keyof FieldErrors];
+      delete next.submit;
+      return next;
+    });
+  };
+
+  const validateStep = (targetStep: number): boolean => {
+    const nextErrors: FieldErrors = {};
+
+    if (targetStep === 1) {
+      const nameErr = validatePersonName(formData.fullName, 'Full name');
+      const agencyErr = validateBusinessName(formData.agencyName, 'Agency / business name');
+      const phoneErr = validatePhoneNumber(formData.whatsapp, 'WhatsApp number');
+      if (nameErr) nextErrors.fullName = nameErr;
+      if (agencyErr) nextErrors.agencyName = agencyErr;
+      if (phoneErr) nextErrors.whatsapp = phoneErr;
+    }
+
+    if (targetStep === 2) {
+      const urlErr = validateOptionalUrl(formData.website);
+      if (urlErr) nextErrors.website = urlErr;
+      if (!formData.setupNeed) {
+        nextErrors.setupNeed = 'Please select what you need most right now.';
+      }
+    }
+
+    if (targetStep === 3) {
+      if (!formData.annualScale) {
+        nextErrors.annualScale = 'Please select your estimated annual Qurban & Aqiqah order scale.';
+      }
+    }
+
+    if (targetStep === 4) {
+      const emailErr = validateEmailAddress(formData.email);
+      if (emailErr) nextErrors.email = emailErr;
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const nextStep = () => {
-    setStepError('');
-    if (step === 1) {
-      if (!formData.fullName.trim() || !formData.agencyName.trim() || !formData.whatsapp.trim()) {
-        setStepError('Please fill in your full name, agency name, and WhatsApp number.');
-        return;
-      }
-    }
-    if (step === 2 && !formData.setupNeed) {
-      setStepError('Please select what you need most right now.');
-      return;
-    }
-    if (step === 3 && !formData.annualScale) {
-      setStepError('Please select your estimated annual Qurban & Aqiqah order scale.');
-      return;
-    }
+    if (!validateStep(step)) return;
     setStep((s) => Math.min(s + 1, 4));
   };
 
   const prevStep = () => {
-    setStepError('');
+    setErrors({});
     setStep((s) => Math.max(s - 1, 1));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStepError('');
-
-    if (!formData.email.trim()) {
-      setStepError('Please enter your email address.');
-      return;
-    }
+    if (!validateStep(4)) return;
 
     setIsSubmitting(true);
 
@@ -174,7 +210,7 @@ export default function D3AmanahForm() {
     } catch (error) {
       console.error('D3 Amanah submission failed', error);
       setIsSubmitting(false);
-      setStepError('Something went wrong while sending your request. Please try again.');
+      setErrors({ submit: 'Something went wrong while sending your request. Please try again.' });
     }
   };
 
@@ -199,6 +235,11 @@ export default function D3AmanahForm() {
     );
   }
 
+  const inputClass = (hasError?: string) =>
+    `w-full border-b-2 py-2.5 bg-transparent focus:outline-none transition-colors text-brand-charcoal ${
+      hasError ? 'border-rose-500 focus:border-rose-600' : 'border-brand-charcoal/20 focus:border-brand-navy'
+    }`;
+
   return (
     <div className="bg-brand-purewhite p-6 sm:p-10 md:p-12 rounded-2xl shadow-xl max-w-3xl mx-auto w-full border border-brand-charcoal/5">
       <div className="mb-8 flex justify-between items-center border-b border-brand-charcoal/10 pb-5 gap-4">
@@ -213,7 +254,10 @@ export default function D3AmanahForm() {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form
+        noValidate
+        onSubmit={step === 4 ? handleSubmit : (e) => { e.preventDefault(); nextStep(); }}
+      >
         <input
           type="text"
           name="_honey"
@@ -239,12 +283,15 @@ export default function D3AmanahForm() {
                 </label>
                 <input
                   type="text"
-                  required
+                  autoComplete="name"
                   value={formData.fullName}
                   onChange={(e) => updateField('fullName', e.target.value)}
-                  className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors text-brand-charcoal"
+                  className={inputClass(errors.fullName)}
                   placeholder="e.g. Ahmad bin Hassan"
                 />
+                {errors.fullName && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.fullName}</p>
+                )}
               </div>
 
               <div>
@@ -253,12 +300,15 @@ export default function D3AmanahForm() {
                 </label>
                 <input
                   type="text"
-                  required
+                  autoComplete="organization"
                   value={formData.agencyName}
                   onChange={(e) => updateField('agencyName', e.target.value)}
-                  className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors text-brand-charcoal"
+                  className={inputClass(errors.agencyName)}
                   placeholder="Your Qurban & Aqiqah agency name"
                 />
+                {errors.agencyName && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.agencyName}</p>
+                )}
               </div>
 
               <div>
@@ -267,18 +317,20 @@ export default function D3AmanahForm() {
                 </label>
                 <input
                   type="tel"
-                  required
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={formData.whatsapp}
                   onChange={(e) => updateField('whatsapp', e.target.value)}
-                  className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors text-brand-charcoal"
+                  className={inputClass(errors.whatsapp)}
                   placeholder="+65 8XXX XXXX"
                 />
+                {errors.whatsapp && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.whatsapp}</p>
+                )}
               </div>
 
-              {stepError && <p className="text-sm font-semibold text-rose-600">{stepError}</p>}
-
               <div className="pt-4 flex justify-end">
-                <Button type="button" onClick={nextStep}>
+                <Button type="submit">
                   NEXT <ArrowRight className="ml-2 w-4 h-4" />
                 </Button>
               </div>
@@ -298,12 +350,16 @@ export default function D3AmanahForm() {
                   Current Website URL (if any)
                 </label>
                 <input
-                  type="text"
+                  type="url"
+                  inputMode="url"
                   value={formData.website}
                   onChange={(e) => updateField('website', e.target.value)}
-                  className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors text-brand-charcoal"
+                  className={inputClass(errors.website)}
                   placeholder="https://youragency.com (or leave blank if none)"
                 />
+                {errors.website && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.website}</p>
+                )}
               </div>
 
               <div>
@@ -330,15 +386,16 @@ export default function D3AmanahForm() {
                     );
                   })}
                 </div>
+                {errors.setupNeed && (
+                  <p className="mt-2 text-xs font-semibold text-rose-600">{errors.setupNeed}</p>
+                )}
               </div>
-
-              {stepError && <p className="text-sm font-semibold text-rose-600">{stepError}</p>}
 
               <div className="pt-4 flex justify-between">
                 <Button type="button" variant="outline" onClick={prevStep}>
                   <ArrowLeft className="mr-2 w-4 h-4" /> BACK
                 </Button>
-                <Button type="button" onClick={nextStep}>
+                <Button type="submit">
                   NEXT <ArrowRight className="ml-2 w-4 h-4" />
                 </Button>
               </div>
@@ -380,15 +437,16 @@ export default function D3AmanahForm() {
                     );
                   })}
                 </div>
+                {errors.annualScale && (
+                  <p className="mt-2 text-xs font-semibold text-rose-600">{errors.annualScale}</p>
+                )}
               </div>
-
-              {stepError && <p className="text-sm font-semibold text-rose-600">{stepError}</p>}
 
               <div className="pt-4 flex justify-between">
                 <Button type="button" variant="outline" onClick={prevStep}>
                   <ArrowLeft className="mr-2 w-4 h-4" /> BACK
                 </Button>
-                <Button type="button" onClick={nextStep}>
+                <Button type="submit">
                   NEXT <ArrowRight className="ml-2 w-4 h-4" />
                 </Button>
               </div>
@@ -409,12 +467,16 @@ export default function D3AmanahForm() {
                 </label>
                 <input
                   type="email"
-                  required
+                  inputMode="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={(e) => updateField('email', e.target.value)}
-                  className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors text-brand-charcoal"
+                  className={inputClass(errors.email)}
                   placeholder="you@youragency.com"
                 />
+                {errors.email && (
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.email}</p>
+                )}
               </div>
 
               <div>
@@ -430,7 +492,9 @@ export default function D3AmanahForm() {
                 />
               </div>
 
-              {stepError && <p className="text-sm font-semibold text-rose-600">{stepError}</p>}
+              {errors.submit && (
+                <p className="text-sm font-semibold text-rose-600">{errors.submit}</p>
+              )}
 
               <div className="pt-4 space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">

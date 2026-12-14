@@ -5,6 +5,14 @@ import { ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Button from '../ui/Button';
 import { trackEvent, trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
+import {
+  sanitizePhoneInput,
+  validatePersonName,
+  validateBusinessName,
+  validatePhoneNumber,
+  validateOptionalUrl,
+  validateEmailAddress,
+} from '../../lib/formValidation';
 
 export type FunnelType = 'general' | 'audit' | 'blueprint' | 'amanah';
 
@@ -77,6 +85,7 @@ export default function ContactForm({ funnel }: ContactFormProps) {
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   
   const [formData, setFormData] = useState({
     firstName: '',
@@ -94,7 +103,14 @@ export default function ContactForm({ funnel }: ContactFormProps) {
   });
 
   const updateFormData = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    const cleanVal = field === 'phone' && typeof value === 'string' ? sanitizePhoneInput(value) : value;
+    setFormData(prev => ({ ...prev, [field]: cleanVal }));
+    setErrors(prev => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   };
 
   const toggleService = (service: string) => {
@@ -108,19 +124,60 @@ export default function ContactForm({ funnel }: ContactFormProps) {
           : [...prev.services, service]
       };
     });
+    setErrors(prev => {
+      if (!prev.services) return prev;
+      const next = { ...prev };
+      delete next.services;
+      return next;
+    });
+  };
+
+  const validateStep = (targetStep: number): boolean => {
+    const nextErrors: Record<string, string> = {};
+    if (targetStep === 1) {
+      const fnErr = validatePersonName(formData.firstName, 'First name');
+      const lnErr = validatePersonName(formData.lastName, 'Last name');
+      const bizErr = validateBusinessName(formData.businessName, 'Business name');
+      const urlErr = validateOptionalUrl(formData.website);
+      if (fnErr) nextErrors.firstName = fnErr;
+      if (lnErr) nextErrors.lastName = lnErr;
+      if (bizErr) nextErrors.businessName = bizErr;
+      if (urlErr) nextErrors.website = urlErr;
+    } else if (targetStep === 2) {
+      if (formData.services.length === 0) {
+        nextErrors.services = 'Please select at least one option.';
+      }
+    } else if (targetStep === 3) {
+      if (!formData.monthlyRevenue) nextErrors.monthlyRevenue = 'Please select your monthly revenue range.';
+      if (!formData.paidAdsBudget) nextErrors.paidAdsBudget = 'Please select your paid ads budget.';
+      if (formData.challenge.trim().length < 5) {
+        nextErrors.challenge = 'Please briefly describe your current marketing challenge.';
+      }
+    } else if (targetStep === 4) {
+      const emailErr = validateEmailAddress(formData.email);
+      const phoneErr = validatePhoneNumber(formData.phone, 'Phone number');
+      if (emailErr) nextErrors.email = emailErr;
+      if (phoneErr) nextErrors.phone = phoneErr;
+      if (formData.enquiry.trim().length < 3) {
+        nextErrors.enquiry = 'Please let us know a quick note about your enquiry.';
+      }
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const nextStep = () => {
-    if (step === 2 && formData.services.length === 0) {
-      alert("Please select at least one option.");
-      return;
-    }
+    if (!validateStep(step)) return;
     setStep(s => Math.min(s + 1, 4));
   };
-  const prevStep = () => setStep(s => Math.max(s - 1, 1));
+  const prevStep = () => {
+    setErrors({});
+    setStep(s => Math.max(s - 1, 1));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateStep(4)) return;
     setIsSubmitting(true);
     
     // Shared IDs so Meta deduplicates browser Pixel + Conversions API events
@@ -216,7 +273,7 @@ export default function ContactForm({ funnel }: ContactFormProps) {
         </span>
       </div>
 
-      <form onSubmit={step === 4 ? handleSubmit : (e) => { e.preventDefault(); nextStep(); }}>
+      <form noValidate onSubmit={step === 4 ? handleSubmit : (e) => { e.preventDefault(); nextStep(); }}>
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
@@ -230,35 +287,42 @@ export default function ContactForm({ funnel }: ContactFormProps) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-semibold text-brand-charcoal mb-2">First Name *</label>
-                    <input required type="text" value={formData.firstName} onChange={e => updateFormData('firstName', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" />
+                    <input type="text" autoComplete="given-name" value={formData.firstName} onChange={e => updateFormData('firstName', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.firstName ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} />
+                    {errors.firstName && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.firstName}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-brand-charcoal mb-2">Last Name *</label>
-                    <input required type="text" value={formData.lastName} onChange={e => updateFormData('lastName', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" />
+                    <input type="text" autoComplete="family-name" value={formData.lastName} onChange={e => updateFormData('lastName', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.lastName ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} />
+                    {errors.lastName && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.lastName}</p>}
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-brand-charcoal mb-2">Business Name *</label>
-                  <input required type="text" value={formData.businessName} onChange={e => updateFormData('businessName', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" />
+                  <input type="text" autoComplete="organization" value={formData.businessName} onChange={e => updateFormData('businessName', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.businessName ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} />
+                  {errors.businessName && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.businessName}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-brand-charcoal mb-2">Website URL (or N/A)</label>
-                  <input type="text" value={formData.website} onChange={e => updateFormData('website', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" placeholder="https:// or N/A" />
+                  <input type="url" inputMode="url" value={formData.website} onChange={e => updateFormData('website', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.website ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} placeholder="https:// or N/A" />
+                  {errors.website && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.website}</p>}
                 </div>
               </div>
             )}
 
             {step === 2 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {servicesOptions.map(service => (
-                  <label key={service} className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all ${formData.services.includes(service) ? 'border-brand-navy bg-brand-navy/5' : 'border-brand-charcoal/10 hover:border-brand-navy/30'}`}>
-                    <input type="checkbox" className="sr-only" checked={formData.services.includes(service)} onChange={() => toggleService(service)} />
-                    <div className={`w-5 h-5 rounded border flex items-center justify-center mr-3 ${formData.services.includes(service) ? 'bg-brand-navy border-brand-navy' : 'border-brand-charcoal/30'}`}>
-                      {formData.services.includes(service) && <div className="w-2.5 h-2.5 bg-brand-yellow rounded-sm" />}
-                    </div>
-                    <span className="font-semibold text-sm">{service}</span>
-                  </label>
-                ))}
+              <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {servicesOptions.map(service => (
+                    <label key={service} className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all ${formData.services.includes(service) ? 'border-brand-navy bg-brand-navy/5' : 'border-brand-charcoal/10 hover:border-brand-navy/30'}`}>
+                      <input type="checkbox" className="sr-only" checked={formData.services.includes(service)} onChange={() => toggleService(service)} />
+                      <div className={`w-5 h-5 rounded border flex items-center justify-center mr-3 ${formData.services.includes(service) ? 'bg-brand-navy border-brand-navy' : 'border-brand-charcoal/30'}`}>
+                        {formData.services.includes(service) && <div className="w-2.5 h-2.5 bg-brand-yellow rounded-sm" />}
+                      </div>
+                      <span className="font-semibold text-sm">{service}</span>
+                    </label>
+                  ))}
+                </div>
+                {errors.services && <p className="mt-3 text-xs font-semibold text-rose-600">{errors.services}</p>}
               </div>
             )}
 
@@ -266,27 +330,30 @@ export default function ContactForm({ funnel }: ContactFormProps) {
               <div className="space-y-6">
                 <div>
                   <label className="block text-sm font-semibold text-brand-charcoal mb-2">Monthly Revenue (USD) *</label>
-                  <select required value={formData.monthlyRevenue} onChange={e => updateFormData('monthlyRevenue', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors">
+                  <select value={formData.monthlyRevenue} onChange={e => updateFormData('monthlyRevenue', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.monthlyRevenue ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`}>
                     <option value="" disabled>Select range</option>
                     <option value="under_10k">Under $10k</option>
                     <option value="10k_50k">$10k to $50k</option>
                     <option value="50k_100k">$50k to $100k</option>
                     <option value="100k_plus">$100k+</option>
                   </select>
+                  {errors.monthlyRevenue && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.monthlyRevenue}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-brand-charcoal mb-2">Paid Ads Budget (Monthly) (USD) *</label>
-                  <select required value={formData.paidAdsBudget} onChange={e => updateFormData('paidAdsBudget', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors">
+                  <select value={formData.paidAdsBudget} onChange={e => updateFormData('paidAdsBudget', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.paidAdsBudget ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`}>
                     <option value="" disabled>Select budget</option>
                     <option value="none">None yet</option>
                     <option value="under_1k">Under $1k</option>
                     <option value="1k_5k">$1k to $5k</option>
                     <option value="5k_plus">$5k+</option>
                   </select>
+                  {errors.paidAdsBudget && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.paidAdsBudget}</p>}
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-brand-charcoal mb-2">Current Marketing Challenge *</label>
-                  <textarea required rows={3} value={formData.challenge} onChange={e => updateFormData('challenge', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" placeholder="What's holding your growth back?" />
+                  <textarea rows={3} value={formData.challenge} onChange={e => updateFormData('challenge', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.challenge ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} placeholder="What's holding your growth back?" />
+                  {errors.challenge && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.challenge}</p>}
                 </div>
               </div>
             )}
@@ -302,16 +369,19 @@ export default function ContactForm({ funnel }: ContactFormProps) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-semibold text-brand-charcoal mb-2">Email Address *</label>
-                    <input required type="email" value={formData.email} onChange={e => updateFormData('email', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" />
+                    <input type="email" inputMode="email" autoComplete="email" value={formData.email} onChange={e => updateFormData('email', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.email ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} placeholder="you@company.com" />
+                    {errors.email && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.email}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-brand-charcoal mb-2">Phone Number *</label>
-                    <input required type="tel" value={formData.phone} onChange={e => updateFormData('phone', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" />
+                    <input type="tel" inputMode="tel" autoComplete="tel" value={formData.phone} onChange={e => updateFormData('phone', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.phone ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} placeholder="+65 8XXX XXXX" />
+                    {errors.phone && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.phone}</p>}
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-brand-charcoal mb-2">Anything else we should know? *</label>
-                  <textarea required rows={4} value={formData.enquiry} onChange={e => updateFormData('enquiry', e.target.value)} className="w-full border-b-2 border-brand-charcoal/20 bg-transparent py-3 focus:border-brand-navy focus:outline-none transition-colors" />
+                  <textarea rows={4} value={formData.enquiry} onChange={e => updateFormData('enquiry', e.target.value)} className={`w-full border-b-2 bg-transparent py-3 focus:outline-none transition-colors ${errors.enquiry ? 'border-rose-500' : 'border-brand-charcoal/20 focus:border-brand-navy'}`} />
+                  {errors.enquiry && <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.enquiry}</p>}
                 </div>
               </div>
             )}
