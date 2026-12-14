@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, AlertCircle, Check } from 'lucide-react';
 import Button from '../ui/Button';
 import { trackEvent, trackCustomEvent, getCookie, generateEventId } from '../../lib/metaPixel';
 import { getAttribution } from '../../lib/attribution';
@@ -57,6 +57,7 @@ export default function D3AmanahForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [touched, setTouched] = useState<Partial<Record<keyof FieldErrors, boolean>>>({});
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -70,23 +71,65 @@ export default function D3AmanahForm() {
     _honey: '',
   });
 
+  const validateSingleField = (field: keyof typeof formData, value: string): string | null => {
+    switch (field) {
+      case 'fullName':
+        return validatePersonName(value, 'Full name', 3);
+      case 'agencyName':
+        return validateBusinessName(value, 'Agency / business name');
+      case 'whatsapp':
+        return validatePhoneNumber(value, 'WhatsApp number');
+      case 'website':
+        return validateOptionalUrl(value);
+      case 'setupNeed':
+        return value ? null : 'Please select what you need most right now.';
+      case 'annualScale':
+        return value ? null : 'Please select your estimated annual Qurban & Aqiqah order scale.';
+      case 'email':
+        return validateEmailAddress(value);
+      default:
+        return null;
+    }
+  };
+
   const updateField = (field: keyof typeof formData, value: string) => {
     const cleanVal = field === 'whatsapp' ? sanitizePhoneInput(value) : value;
     setFormData((prev) => ({ ...prev, [field]: cleanVal }));
+    setTouched((prev) => ({ ...prev, [field]: true }));
+
+    // Live validation while typing
+    const liveError = validateSingleField(field, cleanVal);
     setErrors((prev) => {
-      if (!prev[field as keyof FieldErrors] && !prev.submit) return prev;
       const next = { ...prev };
-      delete next[field as keyof FieldErrors];
       delete next.submit;
+      if (liveError) {
+        next[field as keyof FieldErrors] = liveError;
+      } else {
+        delete next[field as keyof FieldErrors];
+      }
       return next;
     });
   };
+
+  const handleBlur = (field: keyof typeof formData) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const liveError = validateSingleField(field, formData[field]);
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (liveError) next[field as keyof FieldErrors] = liveError;
+      else delete next[field as keyof FieldErrors];
+      return next;
+    });
+  };
+
+  const isFieldValid = (field: keyof FieldErrors) =>
+    Boolean(touched[field]) && !errors[field] && Boolean(formData[field as keyof typeof formData]?.trim());
 
   const validateStep = (targetStep: number): boolean => {
     const nextErrors: FieldErrors = {};
 
     if (targetStep === 1) {
-      const nameErr = validatePersonName(formData.fullName, 'Full name');
+      const nameErr = validatePersonName(formData.fullName, 'Full name', 3);
       const agencyErr = validateBusinessName(formData.agencyName, 'Agency / business name');
       const phoneErr = validatePhoneNumber(formData.whatsapp, 'WhatsApp number');
       if (nameErr) nextErrors.fullName = nameErr;
@@ -235,10 +278,17 @@ export default function D3AmanahForm() {
     );
   }
 
-  const inputClass = (hasError?: string) =>
-    `w-full border-b-2 py-2.5 bg-transparent focus:outline-none transition-colors text-brand-charcoal ${
-      hasError ? 'border-rose-500 focus:border-rose-600' : 'border-brand-charcoal/20 focus:border-brand-navy'
+  const inputClass = (field: keyof FieldErrors) => {
+    const hasError = errors[field];
+    const valid = isFieldValid(field);
+    return `w-full border-b-2 py-2.5 pr-8 bg-transparent focus:outline-none transition-colors text-brand-charcoal ${
+      hasError
+        ? 'border-rose-500 focus:border-rose-600'
+        : valid
+        ? 'border-emerald-500 focus:border-emerald-600'
+        : 'border-brand-charcoal/20 focus:border-brand-navy'
     }`;
+  };
 
   return (
     <div className="bg-brand-purewhite p-6 sm:p-10 md:p-12 rounded-2xl shadow-xl max-w-3xl mx-auto w-full border border-brand-charcoal/5">
@@ -281,16 +331,25 @@ export default function D3AmanahForm() {
                 <label className="block text-sm font-bold text-brand-navy mb-2">
                   Full Name *
                 </label>
-                <input
-                  type="text"
-                  autoComplete="name"
-                  value={formData.fullName}
-                  onChange={(e) => updateField('fullName', e.target.value)}
-                  className={inputClass(errors.fullName)}
-                  placeholder="e.g. Ahmad bin Hassan"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    value={formData.fullName}
+                    onChange={(e) => updateField('fullName', e.target.value)}
+                    onBlur={() => handleBlur('fullName')}
+                    className={inputClass('fullName')}
+                    placeholder="e.g. Ahmad bin Hassan"
+                  />
+                  {isFieldValid('fullName') && (
+                    <Check className="h-4 w-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
                 {errors.fullName && (
-                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.fullName}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{errors.fullName}</span>
+                  </p>
                 )}
               </div>
 
@@ -298,16 +357,25 @@ export default function D3AmanahForm() {
                 <label className="block text-sm font-bold text-brand-navy mb-2">
                   Agency / Business Name *
                 </label>
-                <input
-                  type="text"
-                  autoComplete="organization"
-                  value={formData.agencyName}
-                  onChange={(e) => updateField('agencyName', e.target.value)}
-                  className={inputClass(errors.agencyName)}
-                  placeholder="Your Qurban & Aqiqah agency name"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    autoComplete="organization"
+                    value={formData.agencyName}
+                    onChange={(e) => updateField('agencyName', e.target.value)}
+                    onBlur={() => handleBlur('agencyName')}
+                    className={inputClass('agencyName')}
+                    placeholder="Your Qurban & Aqiqah agency name"
+                  />
+                  {isFieldValid('agencyName') && (
+                    <Check className="h-4 w-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
                 {errors.agencyName && (
-                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.agencyName}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{errors.agencyName}</span>
+                  </p>
                 )}
               </div>
 
@@ -315,17 +383,26 @@ export default function D3AmanahForm() {
                 <label className="block text-sm font-bold text-brand-navy mb-2">
                   WhatsApp Number *
                 </label>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  value={formData.whatsapp}
-                  onChange={(e) => updateField('whatsapp', e.target.value)}
-                  className={inputClass(errors.whatsapp)}
-                  placeholder="+65 8XXX XXXX"
-                />
+                <div className="relative">
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={formData.whatsapp}
+                    onChange={(e) => updateField('whatsapp', e.target.value)}
+                    onBlur={() => handleBlur('whatsapp')}
+                    className={inputClass('whatsapp')}
+                    placeholder="+65 8XXX XXXX"
+                  />
+                  {isFieldValid('whatsapp') && (
+                    <Check className="h-4 w-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
                 {errors.whatsapp && (
-                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.whatsapp}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{errors.whatsapp}</span>
+                  </p>
                 )}
               </div>
 
@@ -349,16 +426,25 @@ export default function D3AmanahForm() {
                 <label className="block text-sm font-bold text-brand-navy mb-2">
                   Current Website URL (if any)
                 </label>
-                <input
-                  type="url"
-                  inputMode="url"
-                  value={formData.website}
-                  onChange={(e) => updateField('website', e.target.value)}
-                  className={inputClass(errors.website)}
-                  placeholder="https://youragency.com (or leave blank if none)"
-                />
+                <div className="relative">
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={formData.website}
+                    onChange={(e) => updateField('website', e.target.value)}
+                    onBlur={() => handleBlur('website')}
+                    className={inputClass('website')}
+                    placeholder="https://youragency.com (or leave blank if none)"
+                  />
+                  {isFieldValid('website') && (
+                    <Check className="h-4 w-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
                 {errors.website && (
-                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.website}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{errors.website}</span>
+                  </p>
                 )}
               </div>
 
@@ -465,17 +551,26 @@ export default function D3AmanahForm() {
                 <label className="block text-sm font-bold text-brand-navy mb-2">
                   Email Address *
                 </label>
-                <input
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  value={formData.email}
-                  onChange={(e) => updateField('email', e.target.value)}
-                  className={inputClass(errors.email)}
-                  placeholder="you@youragency.com"
-                />
+                <div className="relative">
+                  <input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={(e) => updateField('email', e.target.value)}
+                    onBlur={() => handleBlur('email')}
+                    className={inputClass('email')}
+                    placeholder="you@youragency.com"
+                  />
+                  {isFieldValid('email') && (
+                    <Check className="h-4 w-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
                 {errors.email && (
-                  <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.email}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-rose-600 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{errors.email}</span>
+                  </p>
                 )}
               </div>
 

@@ -102,15 +102,45 @@ export default function ContactForm({ funnel }: ContactFormProps) {
     _honey: '' // Honeypot field
   });
 
+  const validateSingleField = (field: string, value: string): string | null => {
+    switch (field) {
+      case 'firstName':
+        return validatePersonName(value, 'First name');
+      case 'lastName':
+        return validatePersonName(value, 'Last name');
+      case 'businessName':
+        return validateBusinessName(value, 'Business name');
+      case 'website':
+        return validateOptionalUrl(value);
+      case 'monthlyRevenue':
+        return value ? null : 'Please select your monthly revenue range.';
+      case 'paidAdsBudget':
+        return value ? null : 'Please select your paid ads budget.';
+      case 'challenge':
+        return value.trim().length >= 5 ? null : 'Please briefly describe your current marketing challenge.';
+      case 'email':
+        return validateEmailAddress(value);
+      case 'phone':
+        return validatePhoneNumber(value, 'Phone number');
+      case 'enquiry':
+        return value.trim().length >= 3 ? null : 'Please let us know a quick note about your enquiry.';
+      default:
+        return null;
+    }
+  };
+
   const updateFormData = (field: string, value: any) => {
     const cleanVal = field === 'phone' && typeof value === 'string' ? sanitizePhoneInput(value) : value;
     setFormData(prev => ({ ...prev, [field]: cleanVal }));
-    setErrors(prev => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
+    if (typeof cleanVal === 'string') {
+      const liveError = validateSingleField(field, cleanVal);
+      setErrors(prev => {
+        const next = { ...prev };
+        if (liveError) next[field] = liveError;
+        else delete next[field];
+        return next;
+      });
+    }
   };
 
   const toggleService = (service: string) => {

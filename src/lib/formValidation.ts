@@ -2,12 +2,14 @@ export function sanitizePhoneInput(raw: string): string {
   return raw.replace(/[^0-9+\-\s()]/g, '');
 }
 
-export function validatePersonName(value: string, label = 'Name'): string | null {
+export function validatePersonName(value: string, label = 'Name', minLength = 2): string | null {
   const trimmed = value.trim();
   if (!trimmed) return `Please enter your ${label.toLowerCase()}.`;
-  if (trimmed.length < 2) return `${label} must be at least 2 characters.`;
   if (!/^[a-zA-Z\s'.-]+$/.test(trimmed)) {
     return `${label} should only contain letters and spaces.`;
+  }
+  if (trimmed.length < minLength) {
+    return `${label} must be at least ${minLength} characters.`;
   }
   return null;
 }
@@ -15,8 +17,10 @@ export function validatePersonName(value: string, label = 'Name'): string | null
 export function validateBusinessName(value: string, label = 'Business name'): string | null {
   const trimmed = value.trim();
   if (!trimmed) return `Please enter your ${label.toLowerCase()}.`;
-  const alnumCount = (trimmed.match(/[a-zA-Z0-9]/g) || []).length;
-  if (alnumCount < 2) return `${label} must be at least 2 characters.`;
+  const letterCount = (trimmed.match(/[a-zA-Z]/g) || []).length;
+  if (trimmed.length < 3 || letterCount < 2) {
+    return `${label} must be at least 3 characters (with letters).`;
+  }
   return null;
 }
 
