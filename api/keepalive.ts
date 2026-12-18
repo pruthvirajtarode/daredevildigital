@@ -27,8 +27,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
 
-    const response = await fetch(`${supabaseUrl}/rest/v1/d3_leads?select=id&limit=1`, {
-      method: 'GET',
+    const response = await fetch(`${supabaseUrl}/rest/v1/d3_leads?select=*&limit=1`, {
+      method: 'HEAD',
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
