@@ -21,29 +21,29 @@ const SETUP_NEEDS = [
 
 interface ScaleOption {
   label: string;
-  tierCode: 'growth' | 'scale' | 'enterprise';
+  tierCode: 'starter' | 'growth' | 'enterprise';
   tierName: string;
   backendTierDetail: string;
 }
 
 const ANNUAL_SCALE_OPTIONS: ScaleOption[] = [
   {
-    label: 'Under 500 orders / year',
+    label: 'Under 250 shares / year',
+    tierCode: 'starter',
+    tierName: 'Starter',
+    backendTierDetail: 'Starter (S$149/mo | Setup S$800 waived on annual | Up to 250 shares/yr | 1,250 WA alerts/yr)',
+  },
+  {
+    label: '250 to 1,500 shares / year',
     tierCode: 'growth',
-    tierName: 'Tier 1: Growth',
-    backendTierDetail: 'Tier 1: Growth (S$149/mo | S$1,788/yr billed annually | Setup S$800 | Up to 500 orders/yr)',
+    tierName: 'Growth',
+    backendTierDetail: 'Growth (S$349/mo | Setup S$1,500 waived on annual | Up to 1,500 shares/yr | 1/7 Pooling + Cold-Chain + Farm PWA + 7,500 WA alerts/yr)',
   },
   {
-    label: '500 to 2,000 orders / year',
-    tierCode: 'scale',
-    tierName: 'Tier 2: Scale',
-    backendTierDetail: 'Tier 2: Scale (S$299/mo | S$3,588/yr billed annually | Setup S$1,500 | Up to 2,000 orders/yr)',
-  },
-  {
-    label: '2,000+ orders / year',
+    label: '1,500+ shares / year',
     tierCode: 'enterprise',
-    tierName: 'Tier 3: Enterprise',
-    backendTierDetail: 'Tier 3: Enterprise (S$599/mo | S$7,188/yr billed annually | Setup S$2,500+ | Up to 6,000 orders/yr)',
+    tierName: 'Enterprise',
+    backendTierDetail: 'Enterprise (S$699/mo | Unlimited shares | Multi-brand + HMAC-SHA256 API + BYO WABA)',
   },
 ];
 
@@ -590,7 +590,7 @@ export default function D3AmanahForm() {
                   value={formData.demoNotes}
                   onChange={(e) => updateField('demoNotes', e.target.value)}
                   className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors resize-none text-brand-charcoal"
-                  placeholder="e.g. PayNow installments, 1/7th cow share pooling, WhatsApp automation, or QR certificates..."
+                  placeholder="e.g. Direct PayNow settlement, 1/7 cow share pooling, Farm Partner PWA, or QR certificates..."
                 />
               </div>
 
