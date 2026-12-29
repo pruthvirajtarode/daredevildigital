@@ -21,6 +21,7 @@ export const footerNavigation = {
     { name: 'Social Media Coaching', href: '/services/social-media-coaching' },
     { name: 'Analytics & Reporting', href: '/services/analytics-reporting' },
     { name: 'Content Creation', href: '/services/content-creation' },
-    { name: 'Website Development', href: '/services/website-development' }
+    { name: 'Website Development', href: '/services/website-development' },
+    { name: 'Lead Finder', href: '/internal/lead-agent' }
   ]
 };
