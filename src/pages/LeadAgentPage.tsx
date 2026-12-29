@@ -30,6 +30,7 @@ import Logo from '../components/ui/Logo';
 
 type OutreachStatus =
   | 'LEAD_LANDED'
+  | 'WHATSAPP_EMAIL_SENT'
   | 'REPLIED'
   | 'CALLED_NO_ANSWER'
   | 'STRATEGY_CALL_BOOKED'
@@ -52,6 +53,7 @@ type OutreachStatus =
 
 type PipelineStage =
   | 'LEAD_LANDED'
+  | 'WHATSAPP_EMAIL_SENT'
   | 'REPLIED'
   | 'CALLED_NO_ANSWER'
   | 'STRATEGY_CALL_BOOKED'
@@ -96,7 +98,8 @@ type EnrichedLead = {
 };
 
 const OUTREACH_OPTIONS: Array<{ value: PipelineStage; label: string; style: string; accent: string }> = [
-  { value: 'LEAD_LANDED', label: 'Lead Landed', style: 'bg-brand-offwhite text-brand-navy border-brand-charcoal/20', accent: 'border-t-brand-navy' },
+  { value: 'LEAD_LANDED', label: 'Leads Landed', style: 'bg-brand-offwhite text-brand-navy border-brand-charcoal/20', accent: 'border-t-brand-navy' },
+  { value: 'WHATSAPP_EMAIL_SENT', label: 'WhatsApp / Email Sent', style: 'bg-cyan-50 text-cyan-800 border-cyan-200', accent: 'border-t-cyan-600' },
   { value: 'REPLIED', label: 'Replied', style: 'bg-purple-50 text-purple-800 border-purple-200', accent: 'border-t-purple-600' },
   { value: 'CALLED_NO_ANSWER', label: 'Called NO ANSWER', style: 'bg-blue-50 text-blue-800 border-blue-200', accent: 'border-t-blue-500' },
   { value: 'STRATEGY_CALL_BOOKED', label: 'Strategy Call Booked', style: 'bg-sky-50 text-sky-800 border-sky-200', accent: 'border-t-sky-600' },
@@ -112,7 +115,10 @@ const OUTREACH_OPTIONS: Array<{ value: PipelineStage; label: string; style: stri
 
 function normalizeStage(status?: OutreachStatus): PipelineStage {
   if (!status || status === 'NEW' || status === 'LEAD_LANDED') return 'LEAD_LANDED';
-  if (status === 'CALLED' || status === 'EMAILED' || status === 'WHATSAPP' || status === 'CALLED_NO_ANSWER') {
+  if (status === 'EMAILED' || status === 'WHATSAPP' || status === 'WHATSAPP_EMAIL_SENT') {
+    return 'WHATSAPP_EMAIL_SENT';
+  }
+  if (status === 'CALLED' || status === 'CALLED_NO_ANSWER') {
     return 'CALLED_NO_ANSWER';
   }
   if (status === 'FOLLOW_UP' || status === 'CLOSING_NURTURE') return 'CLOSING_NURTURE';
