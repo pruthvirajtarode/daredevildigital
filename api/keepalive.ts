@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const timeout = setTimeout(() => controller.abort(), 8000);
 
     const response = await fetch(`${supabaseUrl}/rest/v1/d3_leads?select=*&limit=1`, {
-      method: 'HEAD',
+      method: 'GET',
       headers: {
         apikey: serviceKey,
         Authorization: `Bearer ${serviceKey}`,
@@ -37,10 +37,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     clearTimeout(timeout);
+    const rows = response.ok ? await response.json().catch(() => []) : [];
 
     return res.status(200).json({
       ok: response.ok,
       supabaseStatus: response.status,
+      active: Array.isArray(rows),
       checkedAt: new Date().toISOString(),
     });
   } catch (err: any) {
