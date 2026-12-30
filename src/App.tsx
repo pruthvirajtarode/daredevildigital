@@ -14,6 +14,7 @@ import BlueprintPage from './pages/BlueprintPage';
 import D3AmanahPage from './pages/D3AmanahPage';
 import SignalCheckPage from './pages/SignalCheckPage';
 import LeadAgentPage from './pages/LeadAgentPage';
+import WhatsAppBotPage from './pages/WhatsAppBotPage';
 import MetaPixelRouteTracker from './components/MetaPixelRouteTracker';
 
 function App() {
@@ -40,8 +41,9 @@ function App() {
           
           <Route path="/work" element={<Work />} />
           <Route path="/contact" element={<Contact />} />
-          {/* Private internal Lead Finder Agent (password-protected, not linked publicly) */}
+          {/* Private internal workspaces (password-protected, not indexed) */}
           <Route path="/internal/lead-agent" element={<LeadAgentPage />} />
+          <Route path="/internal/whatsapp-bot" element={<WhatsAppBotPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Layout>

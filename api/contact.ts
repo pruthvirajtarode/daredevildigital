@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'crypto';
 import { resolveMx } from 'dns/promises';
+import { triggerWhatsAppBotForLead } from './_whatsappHelper';
 
 async function hasValidMailDomain(email: string): Promise<boolean> {
   const domain = email.trim().toLowerCase().split('@')[1];
@@ -286,6 +287,26 @@ export default async function handler(
 
     // Server-side conversion (Conversions API). Errors are swallowed and capped at 4s.
     await sendMetaLeadEvent(req, data);
+
+    // Trigger D3 WhatsApp Bot cadence + optional Team WhatsApp Alert (non-blocking)
+    if (data.funnelType !== 'signal_check') {
+      const botFunnel = data.funnelType === 'amanah' ? 'amanah' : 'contact';
+      const firstNameClean = clean(data.firstName) || clean(data.fullName).split(/\s+/)[0] || 'there';
+      const fullNameClean = clean(data.fullName) || `${clean(data.firstName)} ${clean(data.lastName)}`.trim();
+      const serviceSummary = Array.isArray(data.services)
+        ? data.services.join(', ')
+        : clean(data.challenge || data.source || 'Website Enquiry');
+
+      await triggerWhatsAppBotForLead({
+        funnelType: botFunnel,
+        firstName: firstNameClean,
+        fullName: fullNameClean,
+        businessName: clean(data.businessName),
+        phone: clean(data.phone),
+        email: clean(data.email),
+        serviceSummary,
+      });
+    }
 
     // Success
     return res.status(200).json({ success: true, message: 'Your request has been received successfully.' });

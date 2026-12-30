@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   Lock,
@@ -1180,6 +1181,12 @@ export default function LeadAgentPage() {
                 ? `${providerLabel}: ${apolloCreditsUsed}/${monthlyCreditLimit}`
                 : 'Enrich Key Not Set'}
             </span>
+            <Link
+              to="/internal/whatsapp-bot"
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand-yellow/40 bg-brand-yellow/15 px-3.5 py-1.5 text-xs font-semibold text-brand-yellow hover:bg-brand-yellow hover:text-brand-navy transition-all"
+            >
+              <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Bot
+            </Link>
             <button
               type="button"
               onClick={handleSignOut}
