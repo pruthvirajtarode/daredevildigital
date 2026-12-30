@@ -28,22 +28,22 @@ interface ScaleOption {
 
 const ANNUAL_SCALE_OPTIONS: ScaleOption[] = [
   {
-    label: 'Under 250 shares / year',
+    label: 'Up to 250 shares / units per year',
     tierCode: 'starter',
     tierName: 'Starter',
-    backendTierDetail: 'Starter (S$149/mo | Setup S$800 waived on annual | Up to 250 shares/yr | 1,250 WA alerts/yr)',
+    backendTierDetail: 'Starter (S$249/mo billed annually | Up to 250 shares/units per yr | 1,250 WA alerts/yr)',
   },
   {
-    label: '250 to 1,500 shares / year',
+    label: '251 to 1,500 shares / units per year',
     tierCode: 'growth',
     tierName: 'Growth',
-    backendTierDetail: 'Growth (S$349/mo | Setup S$1,500 waived on annual | Up to 1,500 shares/yr | 1/7 Pooling + Cold-Chain + Farm PWA + 7,500 WA alerts/yr)',
+    backendTierDetail: 'Growth (S$349/mo billed annually | Up to 1,500 shares/units per yr | 1/7 Pooling + Delivery Zones + Field App + 7,500 WA alerts/yr)',
   },
   {
-    label: '1,500+ shares / year',
+    label: '1,501++ shares / units per year',
     tierCode: 'enterprise',
     tierName: 'Enterprise',
-    backendTierDetail: 'Enterprise (S$699/mo | Unlimited shares | Multi-brand + HMAC-SHA256 API + BYO WABA)',
+    backendTierDetail: 'Enterprise (S$649/mo billed annually | 1,501++ shares/units per yr | Multi-brand + Website Order Sync + Direct WABA Billing)',
   },
 ];
 
@@ -84,7 +84,7 @@ export default function D3AmanahForm() {
       case 'setupNeed':
         return value ? null : 'Please select what you need most right now.';
       case 'annualScale':
-        return value ? null : 'Please select your estimated annual Qurban & Aqiqah order scale.';
+        return value ? null : 'Please select your estimated annual shares or units volume.';
       case 'email':
         return validateEmailAddress(value);
       default:
@@ -147,7 +147,7 @@ export default function D3AmanahForm() {
 
     if (targetStep === 3) {
       if (!formData.annualScale) {
-        nextErrors.annualScale = 'Please select your estimated annual Qurban & Aqiqah order scale.';
+        nextErrors.annualScale = 'Please select your estimated annual shares or units volume.';
       }
     }
 
@@ -272,11 +272,11 @@ export default function D3AmanahForm() {
         className="bg-brand-purewhite p-8 sm:p-12 rounded-2xl shadow-xl text-center max-w-2xl mx-auto border border-brand-charcoal/5"
       >
         <CheckCircle2 className="w-16 h-16 text-[#25D366] mx-auto mb-5" />
-        <h3 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy mb-3">
-          WALKTHROUGH REQUESTED.
+        <h3 className="font-display text-3xl sm:text-4xl font-bold text-[#0D113E] mb-3">
+          Walkthrough Requested.
         </h3>
         <p className="text-base sm:text-lg text-brand-charcoal/80 mb-8 leading-relaxed">
-          Thank you, {formData.fullName}. We will reach out via WhatsApp within 2 business hours to lock in your March 2027 onboarding slot.
+          Thank you, {formData.fullName}. We will reach out via WhatsApp within 2 business hours to lock in your 15-min live walkthrough.
         </p>
         <Button onClick={() => window.location.reload()} variant="primary">
           Submit Another Request
@@ -300,14 +300,14 @@ export default function D3AmanahForm() {
   return (
     <div className="bg-brand-purewhite p-6 sm:p-10 md:p-12 rounded-2xl shadow-xl max-w-3xl mx-auto w-full border border-brand-charcoal/5">
       <div className="mb-8 flex justify-between items-center border-b border-brand-charcoal/10 pb-5 gap-4">
-        <h3 className="font-display text-xl md:text-2xl font-bold text-brand-navy">
-          {step === 1 && 'YOUR AGENCY DETAILS'}
-          {step === 2 && "WHAT'S YOUR CURRENT SETUP?"}
-          {step === 3 && 'ANNUAL SCALE'}
-          {step === 4 && 'LOCK IN YOUR DEMO'}
+        <h3 className="font-display text-xl md:text-2xl font-bold text-[#0D113E]">
+          {step === 1 && 'Your Organisation Details'}
+          {step === 2 && "What's Your Current Setup?"}
+          {step === 3 && 'Annual Campaign Scale'}
+          {step === 4 && 'Lock In Your Demo'}
         </h3>
-        <span className="text-brand-navy font-bold font-display tracking-widest text-sm whitespace-nowrap shrink-0">
-          0{step} / 04
+        <span className="text-[#0D113E] font-bold font-display text-sm whitespace-nowrap shrink-0">
+          Step {step} of 4
         </span>
       </div>
 
@@ -372,7 +372,7 @@ export default function D3AmanahForm() {
                     onChange={(e) => updateField('agencyName', e.target.value)}
                     onBlur={() => handleBlur('agencyName')}
                     className={inputClass('agencyName')}
-                    placeholder="Your Qurban & Aqiqah agency name"
+                    placeholder="Your agency or organisation name"
                   />
                   {isFieldValid('agencyName') && (
                     <Check className="h-4 w-4 text-emerald-600 absolute right-1 top-1/2 -translate-y-1/2" />
@@ -504,11 +504,11 @@ export default function D3AmanahForm() {
               className="space-y-6"
             >
               <div>
-                <label className="block text-sm font-bold text-brand-navy mb-2">
-                  Estimated Annual Qurban & Aqiqah Orders *
+                <label className="block text-sm font-bold text-[#0D113E] mb-2">
+                  Estimated Annual Shares / Units *
                 </label>
                 <p className="text-xs text-brand-charcoal/65 mb-4">
-                  Select the option that best matches your yearly order volume so we can tailor your walkthrough.
+                  Across Qurban, Aqiqah, food pack drives, grocery aid, and community contributions.
                 </p>
                 <div className="grid grid-cols-1 gap-3">
                   {ANNUAL_SCALE_OPTIONS.map((option) => {
@@ -590,7 +590,7 @@ export default function D3AmanahForm() {
                   value={formData.demoNotes}
                   onChange={(e) => updateField('demoNotes', e.target.value)}
                   className="w-full border-b-2 border-brand-charcoal/20 py-2.5 bg-transparent focus:border-brand-navy focus:outline-none transition-colors resize-none text-brand-charcoal"
-                  placeholder="e.g. Direct PayNow settlement, 1/7 cow share pooling, Farm Partner PWA, or QR certificates..."
+                  placeholder="e.g. Organised payment ledger, 1/7 share pooling, field partner mobile app, or QR certificates..."
                 />
               </div>
 
@@ -610,12 +610,12 @@ export default function D3AmanahForm() {
                     disabled={isSubmitting}
                     className="font-bold"
                   >
-                    {isSubmitting ? 'SENDING...' : 'Book 15 Min Walkthrough'}
+                    {isSubmitting ? 'Sending...' : 'Book 15-Min Walkthrough'}
                     {!isSubmitting && <ArrowRight className="ml-2 w-4 h-4" />}
                   </Button>
                 </div>
                 <p className="text-xs sm:text-sm text-center text-brand-charcoal/70 pt-1">
-                  We'll reach out via WhatsApp within 2 business hours to lock in your March 2027 onboarding slot.
+                  We will reach out via WhatsApp within 2 business hours to confirm your live walkthrough slot.
                 </p>
               </div>
             </motion.div>

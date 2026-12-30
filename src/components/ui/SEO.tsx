@@ -6,6 +6,7 @@ interface SEOProps {
   canonicalUrl?: string;
   ogImage?: string;
   noIndex?: boolean;
+  favicon?: string;
 }
 
 export default function SEO({ 
@@ -13,7 +14,8 @@ export default function SEO({
   description, 
   canonicalUrl = 'https://daredevildigital.com', 
   ogImage = 'https://daredevildigital.com/images/hero-bg.png',
-  noIndex = false
+  noIndex = false,
+  favicon
 }: SEOProps) {
   const defaultTitle = 'Daredevil Digital | Performance Marketing & Lead Generation Systems';
   const defaultDescription = 'From ads that actually sell to server-side revenue tracking, Daredevil Digital builds Meta ad systems fed by real buyer data to grow your bottom line.';
@@ -42,6 +44,8 @@ export default function SEO({
       <meta property="twitter:image" content={ogImage} />
       
       {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+      {favicon && <link rel="icon" type="image/png" href={favicon} />}
+      {favicon && <link rel="apple-touch-icon" href={favicon} />}
     </Helmet>
   );
 }
