@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'crypto';
 import { resolveMx } from 'dns/promises';
-import { triggerWhatsAppBotForLead } from './_whatsappHelper';
+import { triggerWhatsAppBotForLead } from './_whatsappHelper.js';
 
 async function hasValidMailDomain(email: string): Promise<boolean> {
   const domain = email.trim().toLowerCase().split('@')[1];

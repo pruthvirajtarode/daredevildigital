@@ -14,7 +14,7 @@ import {
   type BotQueueRow,
   type BotSettings,
   type FunnelKey,
-} from './_whatsappHelper';
+} from './_whatsappHelper.js';
 
 function verifyPassword(provided: string, expected: string): boolean {
   const a = createHash('sha256').update(provided).digest();

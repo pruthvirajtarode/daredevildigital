@@ -5,7 +5,7 @@ import {
   isPhonePaused,
   normalizeWhatsAppPhone,
   sendWhatsAppMessage,
-} from './_whatsappHelper';
+} from './_whatsappHelper.js';
 
 async function generateGroundedReply(params: {
   incomingText: string;
