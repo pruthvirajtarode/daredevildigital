@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
   CheckCircle2,
@@ -17,6 +17,8 @@ import {
   BarChart3,
   HeartHandshake,
   Clock,
+  ZoomIn,
+  X,
 } from 'lucide-react';
 import SEO from '../components/ui/SEO';
 import D3AmanahForm from '../components/sections/D3AmanahForm';
@@ -225,6 +227,20 @@ function AmanahLogoLockup({ size = 'md' }: { size?: 'md' | 'lg' }) {
 }
 
 export default function D3AmanahPage() {
+  const [isHeroHovered, setIsHeroHovered] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+  const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
+
+  // Close zoom modal on Escape key
+  useEffect(() => {
+    if (!isZoomModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsZoomModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isZoomModalOpen]);
+
   // Ensure the browser tab favicon uses the official transparent D3 ribbon mark on /d3-amanah
   useEffect(() => {
     const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -342,20 +358,44 @@ export default function D3AmanahPage() {
               </div>
             </motion.div>
 
-            {/* Approved Main Hero Visual (Before vs. With D3 Amanah Split Showcase) */}
+            {/* Approved Main Hero Visual (Before vs. With D3 Amanah Split Showcase: Hover Zoom + Click Fullscreen) */}
             <motion.div
               className="lg:col-span-6"
               initial={{ opacity: 0, y: 22, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.65, delay: 0.12, ease: 'easeOut' }}
             >
-              <div className="rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#0D113E]">
+              <button
+                type="button"
+                onClick={() => setIsZoomModalOpen(true)}
+                onMouseEnter={() => setIsHeroHovered(true)}
+                onMouseLeave={() => {
+                  setIsHeroHovered(false);
+                  setZoomOrigin({ x: 50, y: 50 });
+                }}
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                  const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                  setZoomOrigin({ x, y });
+                }}
+                aria-label="Zoom D3 Amanah Before and After Showcase"
+                className="group relative block w-full rounded-2xl overflow-hidden border border-white/15 hover:border-brand-yellow/50 shadow-2xl bg-[#0D113E] cursor-zoom-in transition-colors text-left"
+              >
                 <img
                   src="/images/d3-amanah-hero-showcase.png"
                   alt="Before manual peak-season chaos versus with D3 Amanah calm branded autopilot"
-                  className="w-full h-auto block object-cover"
+                  className="w-full h-auto block object-cover transition-transform duration-300 ease-out will-change-transform"
+                  style={{
+                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                    transform: isHeroHovered ? 'scale(1.38)' : 'scale(1)',
+                  }}
                 />
-              </div>
+                <div className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-navy/90 border border-white/20 px-3 py-1.5 text-xs font-semibold text-brand-yellow shadow-lg backdrop-blur-sm opacity-90 group-hover:opacity-100 transition-opacity">
+                  <ZoomIn className="h-3.5 w-3.5" />
+                  <span>Hover or Click to Zoom</span>
+                </div>
+              </button>
             </motion.div>
           </div>
         </div>
@@ -772,6 +812,47 @@ export default function D3AmanahPage() {
           </div>
         </div>
       </section>
+
+      {/* FULLSCREEN HERO SHOWCASE ZOOM MODAL */}
+      <AnimatePresence>
+        {isZoomModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsZoomModalOpen(false)}
+            className="fixed inset-0 z-50 bg-brand-navy/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-6xl w-full rounded-2xl overflow-hidden bg-[#0D113E] shadow-2xl border border-white/20"
+            >
+              <div className="bg-brand-navy px-5 py-3 flex items-center justify-between text-white border-b border-white/10">
+                <span className="text-xs sm:text-sm font-semibold text-brand-yellow">
+                  D3 Amanah · Before vs. Calm Branded Autopilot
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsZoomModalOpen(false)}
+                  className="rounded-full bg-white/10 p-1.5 text-white hover:bg-brand-yellow hover:text-brand-navy transition-colors cursor-pointer"
+                  aria-label="Close zoomed showcase"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <img
+                src="/images/d3-amanah-hero-showcase.png"
+                alt="Before manual peak-season chaos versus with D3 Amanah calm branded autopilot"
+                className="w-full h-auto max-h-[82vh] object-contain bg-[#0D113E]"
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
