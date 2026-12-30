@@ -298,11 +298,11 @@ export default function D3AmanahPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
             >
-              {/* Official Transparent D3 Ribbon Lockup + Clean Pill */}
-              <div className="flex flex-wrap items-center gap-4 mb-6">
+              {/* Official Transparent D3 Ribbon Lockup + Clean Eyebrow */}
+              <div className="mb-5 space-y-4">
                 <AmanahLogoLockup size="md" />
-                <span className="inline-flex items-center rounded-full border border-brand-yellow/45 bg-brand-yellow/12 px-3.5 py-1.5 text-xs font-semibold text-brand-yellow">
-                  Campaign &amp; Operations Cloud
+                <span className="block text-xs font-bold tracking-widest uppercase text-brand-yellow">
+                  CAMPAIGN &amp; OPERATIONS CLOUD
                 </span>
               </div>
 
