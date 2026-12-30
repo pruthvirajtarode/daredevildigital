@@ -81,16 +81,16 @@ export default function Services() {
 
                 {/* Service Visual */}
                 <motion.div 
-                  className={`w-full lg:w-1/2 ${service.slug === 'crm-automation' ? 'aspect-video bg-[#0D113E]' : 'aspect-square md:aspect-[4/3] bg-brand-navy'} rounded-3xl flex items-center justify-center relative overflow-hidden shadow-lg border border-brand-charcoal/10 cursor-pointer outline-none`}
+                  className={`w-full lg:w-1/2 aspect-square md:aspect-[4/3] ${service.slug === 'crm-automation' ? 'bg-[#0D113E]' : 'bg-brand-navy'} rounded-3xl flex items-center justify-center relative overflow-hidden shadow-lg border border-brand-charcoal/10 cursor-pointer outline-none`}
                   whileHover="active"
                   whileTap="active"
                 >
                   <motion.img 
                     src={service.image}
                     alt={service.title} 
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className={`absolute inset-0 w-full h-full ${service.slug === 'crm-automation' ? 'object-contain scale-[1.12]' : 'object-cover'}`}
                     variants={{
-                      active: { scale: 1.05 }
+                      active: { scale: service.slug === 'crm-automation' ? 1.17 : 1.05 }
                     }}
                     transition={{ duration: 0.7, ease: "easeOut" }}
                   />
