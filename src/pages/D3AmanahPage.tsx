@@ -14,7 +14,6 @@ import {
   Layers,
   ExternalLink,
   Calendar,
-  Minus,
   BarChart3,
   HeartHandshake,
   Clock,
@@ -101,66 +100,74 @@ const donorAndTeamColumns = [
   },
 ];
 
-interface PricingFeature {
-  text: string;
-  muted?: boolean;
-}
-
 interface PricingTier {
   name: string;
   badge?: string;
   unitsCap: string;
-  leadLine: string;
+  quotaCallout: string;
+  description: string;
   highlight?: boolean;
-  features: PricingFeature[];
+  features: string[];
+  buttonLabel: string;
+  whatsappText: string;
 }
 
-// Ordered LEFT to RIGHT: Enterprise -> Growth -> Starter (prices intentionally hidden on public D3 site)
+// Ordered LEFT to RIGHT: Enterprise -> Growth -> Starter (ALL prices intentionally hidden on public page)
 const pricingTiers: PricingTier[] = [
   {
     name: 'Enterprise',
     unitsCap: '1,501+ high-ticket units per year',
-    leadLine: 'Everything in Growth, plus:',
+    quotaCallout: 'Infaq / micro-aid excluded from quota',
+    description: 'For high-volume organisations and multi-brand operators running large drives.',
     features: [
-      { text: 'Multi-brand storefronts' },
-      { text: 'Connect into your existing website' },
-      { text: 'Direct WhatsApp Business billing' },
-      { text: 'Multi-currency P&L & Net Profit' },
-      { text: 'Full repeat-donor & cohort insights' },
-      { text: 'Priority white-glove onboarding' },
+      'Multi-brand storefronts',
+      'Connect your existing website',
+      'Direct WhatsApp Business billing',
+      'Multi-currency P&L & Net Profit',
+      'Net New CAC, LTV & cohort insights',
+      'Accountant-ready audit trail & exports',
+      'Priority white-glove onboarding',
     ],
+    buttonLabel: 'Request Enterprise Pricing',
+    whatsappText:
+      'Hi Daredevil Digital, I would like to book a 15-minute walkthrough and request Enterprise pricing for D3 Amanah.',
   },
   {
     name: 'Growth',
     badge: 'Most popular',
     unitsCap: 'Up to 1,500 high-ticket units per year',
-    leadLine: 'Everything in Starter, plus:',
+    quotaCallout: 'Infaq / micro-aid excluded from quota',
+    description: 'For growing teams scaling seasonal and year-round community initiatives.',
     highlight: true,
     features: [
-      { text: 'Custom domain & full white-label' },
-      { text: 'Automatic 1/7 pooling & live quotas' },
-      { text: 'Mobile app for overseas field partners' },
-      { text: 'Local delivery zones & dispatch' },
-      { text: '7,500 annual WhatsApp alerts' },
-      { text: 'Full expense ledger & P&L' },
-      { text: 'Standard donor insights & audit exports' },
-      { text: 'Guided setup onboarding' },
+      'Custom domain & full white-label',
+      '1/7 share pooling & live quotas',
+      'Mobile field partner app',
+      'Local delivery zone planning',
+      '7,500 annual WhatsApp alert pool',
+      'Full expense ledger & Live P&L',
+      'Standard donor & CAC insights',
     ],
+    buttonLabel: 'Request Growth Pricing',
+    whatsappText:
+      'Hi Daredevil Digital, I would like to book a 15-minute walkthrough and request Growth pricing for D3 Amanah.',
   },
   {
     name: 'Starter',
-    unitsCap: 'Up to 250 high-ticket units per year',
-    leadLine: 'Key inclusions:',
+    unitsCap: 'Up to 500 high-ticket units per year',
+    quotaCallout: 'Infaq / micro-aid excluded from quota',
+    description: 'For lean teams moving off spreadsheets and manual DMs to one workspace.',
     features: [
-      { text: 'Hosted subdomain branded storefront' },
-      { text: 'Organised order & payment ledger' },
-      { text: 'Full expense ledger & costing' },
-      { text: 'Essential WhatsApp updates (1,250 / yr)' },
-      { text: 'Office upload for proof -> auto QR PDF' },
-      { text: 'Summary income & Net Profit view' },
-      { text: 'CSV export & standard setup' },
-      { text: 'No delivery zones or cohort insights', muted: true },
+      'Branded booking storefront',
+      'Organised order & payment ledger',
+      'Full expense ledger & costing',
+      'Essential WhatsApp updates',
+      'Auto QR PDF certificates',
+      '1,250 annual WhatsApp alert pool',
     ],
+    buttonLabel: 'Request Starter Pricing',
+    whatsappText:
+      'Hi Daredevil Digital, I would like to book a 15-minute walkthrough and request Starter pricing for D3 Amanah.',
   },
 ];
 
@@ -543,7 +550,7 @@ export default function D3AmanahPage() {
               Flexible annual packages
             </p>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
-              Transparent Plans Built to Scale With Your Campaigns
+              Plans built to scale with your campaigns.
             </h2>
             <p className="mt-4 text-base md:text-lg text-brand-charcoal/80 leading-relaxed">
               Annual quotas apply only to Qurban, Aqiqah, and Badal units. Infaq, Sadaqah, Fidyah, food packs, and grocery aid are NOT counted toward your quota.
@@ -562,7 +569,7 @@ export default function D3AmanahPage() {
             </span>
           </div>
 
-          {/* 3 Package Cards: Enterprise -> Growth -> Starter (Public Prices Hidden) */}
+          {/* 3 Package Cards: Enterprise -> Growth -> Starter (ZERO Public Prices Shown) */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
             {pricingTiers.map((tier) => (
               <div
@@ -596,39 +603,36 @@ export default function D3AmanahPage() {
                         : 'bg-white text-brand-navy border border-brand-navy/10'
                     }`}
                   >
-                    {tier.unitsCap}
+                    <div>{tier.unitsCap}</div>
+                    <div
+                      className={`mt-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        tier.highlight
+                          ? 'bg-emerald-400/15 text-emerald-300'
+                          : 'bg-emerald-50 text-emerald-700'
+                      }`}
+                    >
+                      {tier.quotaCallout}
+                    </div>
                   </div>
 
                   <p
-                    className={`mt-5 text-xs font-bold ${
-                      tier.highlight ? 'text-white/80' : 'text-brand-navy/80'
+                    className={`mt-4 text-sm leading-relaxed ${
+                      tier.highlight ? 'text-white/80' : 'text-brand-charcoal/80'
                     }`}
                   >
-                    {tier.leadLine}
+                    {tier.description}
                   </p>
 
-                  <ul className="mt-3.5 space-y-2.5 text-sm">
+                  <ul className="mt-5 space-y-2.5 text-sm">
                     {tier.features.map((feat) => (
-                      <li key={feat.text} className="flex items-start gap-2.5">
-                        {feat.muted ? (
-                          <Minus className="h-4 w-4 shrink-0 mt-0.5 text-brand-charcoal/45" />
-                        ) : (
-                          <CheckCircle2
-                            className={`h-4 w-4 shrink-0 mt-0.5 ${
-                              tier.highlight ? 'text-brand-yellow' : 'text-emerald-600'
-                            }`}
-                          />
-                        )}
-                        <span
-                          className={
-                            feat.muted
-                              ? 'text-brand-charcoal/60'
-                              : tier.highlight
-                              ? 'text-white/90'
-                              : 'text-brand-charcoal/85'
-                          }
-                        >
-                          {feat.text}
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <CheckCircle2
+                          className={`h-4 w-4 shrink-0 mt-0.5 ${
+                            tier.highlight ? 'text-brand-yellow' : 'text-emerald-600'
+                          }`}
+                        />
+                        <span className={tier.highlight ? 'text-white/90' : 'text-brand-charcoal/85'}>
+                          {feat}
                         </span>
                       </li>
                     ))}
@@ -636,25 +640,26 @@ export default function D3AmanahPage() {
                 </div>
 
                 <div className="mt-8 pt-4">
-                  <button
-                    type="button"
-                    onClick={scrollToDemo}
-                    className={`w-full inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold uppercase transition-colors cursor-pointer ${
+                  <a
+                    href={`${contact.whatsapp}?text=${encodeURIComponent(tier.whatsappText)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`w-full inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold uppercase transition-colors ${
                       tier.highlight
                         ? 'bg-brand-yellow text-brand-navy hover:bg-white'
                         : 'bg-brand-navy text-white hover:bg-brand-yellow hover:text-brand-navy'
                     }`}
                   >
-                    <span>Request {tier.name} Pricing</span>
+                    <span>{tier.buttonLabel}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
-                  </button>
+                  </a>
                 </div>
               </div>
             ))}
           </div>
 
           <p className="mt-6 text-center text-sm text-brand-charcoal/75 max-w-3xl mx-auto leading-relaxed">
-            Custom annual packages shared during your 15-min live walkthrough. Funds settle directly to your account. Infaq, Sadaqah, Fidyah, food packs, and grocery aid are not counted toward your annual unit quota.
+            Book a 15-minute walkthrough to receive the full pricing sheet tailored to your campaign volume. Funds settle directly into your own bank or merchant account.
           </p>
 
           {/* Compact 2027 Quarterly Rollout Strip */}

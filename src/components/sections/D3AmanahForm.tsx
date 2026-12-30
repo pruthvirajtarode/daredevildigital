@@ -28,22 +28,22 @@ interface ScaleOption {
 
 const ANNUAL_SCALE_OPTIONS: ScaleOption[] = [
   {
-    label: 'Up to 250 high-ticket units per year',
+    label: 'Up to 500 high-ticket units per year',
     tierCode: 'starter',
     tierName: 'Starter',
-    backendTierDetail: 'Starter (S$149/mo billed annually | Up to 250 high-ticket units/yr | 1,250 WA alerts/yr)',
+    backendTierDetail: 'Starter (Up to 500 high-ticket units/yr | 1,250 WA alerts/yr)',
   },
   {
-    label: '251 to 1,500 high-ticket units per year',
+    label: '501 to 1,500 high-ticket units per year',
     tierCode: 'growth',
     tierName: 'Growth',
-    backendTierDetail: 'Growth (S$349/mo billed annually | Up to 1,500 high-ticket units/yr | 1/7 Pooling + Delivery Zones + Field App + 7,500 WA alerts/yr)',
+    backendTierDetail: 'Growth (Up to 1,500 high-ticket units/yr | 1/7 Pooling + Delivery Zones + Field App + 7,500 WA alerts/yr)',
   },
   {
     label: '1,501+ high-ticket units per year',
     tierCode: 'enterprise',
     tierName: 'Enterprise',
-    backendTierDetail: 'Enterprise (S$649/mo billed annually | 1,501+ high-ticket units/yr | Multi-brand + Website Order Sync + Direct WABA Billing)',
+    backendTierDetail: 'Enterprise (1,501+ high-ticket units/yr | Multi-brand + Website Order Sync + Direct WABA Billing)',
   },
 ];
 
