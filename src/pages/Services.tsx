@@ -81,7 +81,7 @@ export default function Services() {
 
                 {/* Service Visual */}
                 <motion.div 
-                  className={`w-full lg:w-1/2 ${service.slug === 'crm-automation' ? 'aspect-[4/3] bg-[#FAF9F5]' : 'aspect-square md:aspect-[4/3] bg-brand-navy'} rounded-3xl flex items-center justify-center relative overflow-hidden shadow-lg border border-brand-charcoal/10 cursor-pointer outline-none`}
+                  className={`w-full lg:w-1/2 ${service.slug === 'crm-automation' ? 'aspect-video bg-[#0D113E]' : 'aspect-square md:aspect-[4/3] bg-brand-navy'} rounded-3xl flex items-center justify-center relative overflow-hidden shadow-lg border border-brand-charcoal/10 cursor-pointer outline-none`}
                   whileHover="active"
                   whileTap="active"
                 >
