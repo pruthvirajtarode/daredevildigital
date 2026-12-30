@@ -15,7 +15,6 @@ import {
   ExternalLink,
   Calendar,
   BarChart3,
-  HeartHandshake,
   Clock,
   ZoomIn,
   X,
@@ -227,8 +226,6 @@ function AmanahLogoLockup({ size = 'md' }: { size?: 'md' | 'lg' }) {
 }
 
 export default function D3AmanahPage() {
-  const [isHeroHovered, setIsHeroHovered] = useState(false);
-  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
 
   // Close zoom modal on Escape key
@@ -358,44 +355,35 @@ export default function D3AmanahPage() {
               </div>
             </motion.div>
 
-            {/* Approved Main Hero Visual (Before vs. With D3 Amanah Split Showcase: Hover Zoom + Click Fullscreen) */}
+            {/* Approved Main Hero Visual (Before vs. With D3 Amanah Split Showcase: Smooth Services-Style Hover Zoom + Click Fullscreen) */}
             <motion.div
               className="lg:col-span-6"
               initial={{ opacity: 0, y: 22, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.65, delay: 0.12, ease: 'easeOut' }}
             >
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setIsZoomModalOpen(true)}
-                onMouseEnter={() => setIsHeroHovered(true)}
-                onMouseLeave={() => {
-                  setIsHeroHovered(false);
-                  setZoomOrigin({ x: 50, y: 50 });
-                }}
-                onMouseMove={(e) => {
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-                  const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-                  setZoomOrigin({ x, y });
-                }}
+                whileHover="active"
+                whileTap="active"
                 aria-label="Zoom D3 Amanah Before and After Showcase"
-                className="group relative block w-full rounded-2xl overflow-hidden border border-white/15 hover:border-brand-yellow/50 shadow-2xl bg-[#0D113E] cursor-zoom-in transition-colors text-left"
+                className="group relative block w-full rounded-2xl overflow-hidden border border-white/15 hover:border-brand-yellow/40 shadow-2xl bg-[#0D113E] cursor-zoom-in transition-colors text-left"
               >
-                <img
+                <motion.img
                   src="/images/d3-amanah-hero-showcase.png"
                   alt="Before manual peak-season chaos versus with D3 Amanah calm branded autopilot"
-                  className="w-full h-auto block object-cover transition-transform duration-300 ease-out will-change-transform"
-                  style={{
-                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-                    transform: isHeroHovered ? 'scale(1.38)' : 'scale(1)',
+                  className="w-full h-auto block object-cover"
+                  variants={{
+                    active: { scale: 1.05 },
                   }}
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
                 />
                 <div className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-navy/90 border border-white/20 px-3 py-1.5 text-xs font-semibold text-brand-yellow shadow-lg backdrop-blur-sm opacity-90 group-hover:opacity-100 transition-opacity">
                   <ZoomIn className="h-3.5 w-3.5" />
-                  <span>Hover or Click to Zoom</span>
+                  <span>Click to Expand</span>
                 </div>
-              </button>
+              </motion.button>
             </motion.div>
           </div>
         </div>
@@ -411,10 +399,9 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#E91E63]/10 text-[#E91E63] px-3.5 py-1 text-sm font-semibold mb-4">
-              <HeartHandshake className="h-4 w-4" />
-              <span>Built for seasonal &amp; year-round drives</span>
-            </p>
+            <span className="block mb-3 text-xs font-bold tracking-widest uppercase text-brand-burgundy">
+              BUILT FOR SEASONAL &amp; YEAR-ROUND DRIVES
+            </span>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               Every Initiative, One Calm Workspace
             </h2>
@@ -477,9 +464,9 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="inline-flex items-center rounded-full bg-[#2563EB]/10 text-[#2563EB] px-3.5 py-1 text-sm font-semibold mb-4">
-              4-step fulfilment flow
-            </p>
+            <span className="block mb-3 text-xs font-bold tracking-widest uppercase text-brand-burgundy">
+              4-STEP FULFILMENT FLOW
+            </span>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               From First Booking to Verified Proof
             </h2>
@@ -537,9 +524,9 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="inline-flex items-center rounded-full bg-brand-yellow/15 text-brand-yellow px-3.5 py-1 text-sm font-semibold mb-4">
-              Donor experience &amp; team clarity
-            </p>
+            <span className="block mb-3 text-xs font-bold tracking-widest uppercase text-brand-yellow">
+              DONOR EXPERIENCE &amp; TEAM CLARITY
+            </span>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight leading-[1.12]">
               Built for Your Donors &amp; Your Team
             </h2>
@@ -586,9 +573,9 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="inline-flex items-center rounded-full bg-[#2563EB]/10 text-[#2563EB] px-3.5 py-1 text-sm font-semibold mb-4">
-              Flexible annual packages
-            </p>
+            <span className="block mb-3 text-xs font-bold tracking-widest uppercase text-brand-burgundy">
+              FLEXIBLE ANNUAL PACKAGES
+            </span>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               Plans built to scale with your campaigns.
             </h2>
@@ -705,10 +692,10 @@ export default function D3AmanahPage() {
           {/* Compact 2027 Quarterly Rollout Strip */}
           <div className="mt-14 pt-12 border-t border-brand-charcoal/10">
             <div className="max-w-3xl mx-auto text-center mb-8">
-              <p className="inline-flex items-center gap-2 rounded-full bg-brand-navy/8 text-brand-navy px-3.5 py-1 text-sm font-semibold mb-3">
-                <Calendar className="h-4 w-4 text-[#2563EB]" />
-                <span>2027 quarterly rollout</span>
-              </p>
+              <span className="inline-flex items-center gap-2 mb-3 text-xs font-bold tracking-widest uppercase text-brand-burgundy">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>2027 QUARTERLY ROLLOUT</span>
+              </span>
               <h3 className="font-display text-2xl sm:text-3xl font-bold text-brand-navy tracking-tight">
                 Included as your platform grows
               </h3>
@@ -801,9 +788,9 @@ export default function D3AmanahPage() {
           {/* Custom 4-Card D3 Amanah Walkthrough Application Form */}
           <div className="mx-auto max-w-4xl mt-12">
             <div className="text-center mb-6">
-              <p className="inline-flex items-center rounded-full bg-[#E91E63]/10 text-[#E91E63] px-3.5 py-1 text-sm font-semibold mb-3">
-                Walkthrough &amp; onboarding request
-              </p>
+              <span className="block mb-3 text-xs font-bold tracking-widest uppercase text-brand-burgundy">
+                WALKTHROUGH &amp; ONBOARDING REQUEST
+              </span>
               <h3 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy tracking-tight">
                 Book Your 15 Min Live Walkthrough Below
               </h3>
