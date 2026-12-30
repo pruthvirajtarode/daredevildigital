@@ -371,12 +371,20 @@ export default function D3AmanahPage() {
       />
 
       {/* HERO SECTION */}
-      <section className="relative bg-[#0D113E] text-white pt-8 pb-12 lg:pt-12 lg:pb-14 overflow-hidden">
+      <section className="relative bg-brand-navy text-white pt-8 pb-12 lg:pt-12 lg:pb-14 overflow-hidden border-b border-brand-charcoal/5">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+          }}
+        />
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 80% 20%, #F5C518 0%, transparent 42%), radial-gradient(circle at 15% 85%, #E91E63 0%, transparent 42%), radial-gradient(circle at 50% 10%, #2563EB 0%, transparent 45%)',
+              'radial-gradient(circle at 80% 20%, #F5C400 0%, transparent 42%), radial-gradient(circle at 15% 85%, #6F2420 0%, transparent 45%)',
           }}
         />
 
@@ -390,24 +398,24 @@ export default function D3AmanahPage() {
               transition={{ duration: 0.55, ease: 'easeOut' }}
             >
               {/* Official Transparent D3 Ribbon Lockup + Clean Campaign & Operations Cloud Pill */}
-              <div className="flex flex-wrap items-center gap-4 mb-6">
+              <div className="flex flex-wrap items-center gap-4 mb-5">
                 <AmanahLogoLockup size="md" />
-                <span className="inline-flex items-center rounded-full border border-[#F5C518]/45 bg-[#F5C518]/12 px-3.5 py-1.5 text-xs font-semibold text-[#F5C518]">
+                <span className="inline-flex items-center rounded-full border border-brand-yellow/45 bg-brand-yellow/12 px-3.5 py-1.5 text-xs font-semibold text-brand-yellow">
                   Campaign &amp; Operations Cloud
                 </span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[50px] font-bold tracking-tight text-white leading-[1.1]">
-                Run Qurban, Aqiqah &amp; Community Drives{' '}
-                <span className="text-[#F5C518]">Without the Admin Chaos.</span>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight text-brand-purewhite leading-[1.06] uppercase">
+                RUN QURBAN, AQIQAH &amp; COMMUNITY DRIVES{' '}
+                <span className="text-brand-yellow">WITHOUT THE ADMIN CHAOS.</span>
               </h1>
 
-              <p className="mt-5 text-lg md:text-xl text-white/85 leading-relaxed max-w-xl">
+              <p className="mt-5 text-base md:text-lg text-brand-offwhite/90 leading-relaxed max-w-xl">
                 Branded booking storefront, organised payment ledger, 1/7 share pooling, automated WhatsApp Business updates, self-serve participant portal, and instant QR certificates in one platform.
               </p>
 
               {/* Supported Campaign Types Pills */}
-              <div className="mt-5 flex flex-wrap gap-2 text-xs font-medium text-white/90">
+              <div className="mt-5 flex flex-wrap gap-2 text-xs sm:text-sm font-medium text-white">
                 {[
                   'Qurban',
                   'Aqiqah',
@@ -418,20 +426,20 @@ export default function D3AmanahPage() {
                 ].map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full bg-white/10 border border-white/15 px-3 py-1"
+                    className="rounded-full bg-white/10 border border-white/20 px-3.5 py-1 shadow-sm backdrop-blur-sm"
                   >
                     {tag}
                   </span>
                 ))}
               </div>
 
-              <div className="mt-7 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+              <div className="mt-7 flex flex-col gap-3.5 w-full max-w-md">
                 <motion.button
                   type="button"
                   onClick={scrollToDemo}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-[#F5C518] px-6 py-3.5 text-sm sm:text-[15px] font-bold text-[#0D113E] shadow-lg hover:bg-white transition-colors cursor-pointer sm:whitespace-nowrap"
+                  className="w-full inline-flex items-center justify-center text-center gap-2 rounded-full bg-brand-yellow px-7 py-3.5 text-sm sm:text-base font-semibold uppercase text-brand-navy shadow-lg hover:bg-brand-purewhite transition-colors cursor-pointer"
                 >
                   <span>Book a 15-Min Live Walkthrough</span>
                   <ArrowRight className="h-4 w-4 shrink-0" />
@@ -442,22 +450,22 @@ export default function D3AmanahPage() {
                   rel="noreferrer"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="inline-flex items-center justify-center text-center gap-2 rounded-full border-2 border-white/35 px-6 py-3.5 text-sm sm:text-[15px] font-bold text-white hover:border-[#F5C518] hover:text-[#F5C518] transition-colors sm:whitespace-nowrap"
+                  className="w-full inline-flex items-center justify-center text-center gap-2 rounded-full border-2 border-white px-7 py-3.5 text-sm sm:text-base font-semibold uppercase text-white hover:bg-white hover:text-brand-navy transition-colors"
                 >
                   <span>Explore Live Platform (d3amanah.com)</span>
                   <ExternalLink className="h-4 w-4 shrink-0" />
                 </motion.a>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-white/80">
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-brand-offwhite/80">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-[#F5C518] shrink-0" /> By Daredevil Digital
+                  <ShieldCheck className="h-4 w-4 text-brand-yellow shrink-0" /> By Daredevil Digital
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Lock className="h-4 w-4 text-[#F5C518] shrink-0" /> Funds Settle Direct to Your Account
+                  <Lock className="h-4 w-4 text-brand-yellow shrink-0" /> Funds Settle Direct to Your Account
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Building2 className="h-4 w-4 text-[#F5C518] shrink-0" /> 100% White-Label Ready
+                  <Building2 className="h-4 w-4 text-brand-yellow shrink-0" /> 100% White-Label Ready
                 </span>
               </div>
             </motion.div>
@@ -488,7 +496,7 @@ export default function D3AmanahPage() {
                   alt="D3 Amanah Executive Operations Dashboard showing organised payment ledger, active shares, and QR certificates"
                   className="w-full h-auto block object-cover"
                 />
-                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#0D113E]/95 px-3.5 py-1.5 text-xs font-semibold text-[#F5C518] shadow-md opacity-95 group-hover:opacity-100 transition-opacity">
+                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-navy/95 px-3.5 py-1.5 text-xs font-semibold text-brand-yellow shadow-md opacity-95 group-hover:opacity-100 transition-opacity">
                   <Maximize2 className="h-3.5 w-3.5" />
                   <span>Click to Expand</span>
                 </div>
@@ -502,7 +510,7 @@ export default function D3AmanahPage() {
                 <div className="rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-white/90 font-semibold">
                   Local &amp; Overseas Distribution
                 </div>
-                <div className="col-span-2 sm:col-span-1 rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-[#F5C518] font-semibold">
+                <div className="col-span-2 sm:col-span-1 rounded-xl bg-white/10 border border-white/10 px-3 py-2 text-brand-yellow font-semibold">
                   Zero Overselling Quotas
                 </div>
               </div>
@@ -524,7 +532,7 @@ export default function D3AmanahPage() {
             <p className="inline-flex items-center rounded-full bg-[#E91E63]/10 text-[#E91E63] px-3.5 py-1 text-sm font-semibold mb-4">
               Purpose-built for community fulfilment
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D113E] tracking-tight leading-[1.12]">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               Built for Qurban, Aqiqah &amp; Year-Round Aid Drives. Not Generic E-Commerce.
             </h2>
             <p className="mt-4 text-lg text-brand-charcoal/80 leading-relaxed">
@@ -543,13 +551,13 @@ export default function D3AmanahPage() {
                   viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.45, delay: idx * 0.08 }}
                   whileHover={{ y: -5 }}
-                  className="rounded-3xl border border-brand-charcoal/10 bg-brand-offwhite p-7 sm:p-8 flex flex-col shadow-sm hover:shadow-xl hover:border-[#0D113E]/25 transition-all"
+                  className="rounded-3xl border border-brand-charcoal/10 bg-brand-offwhite p-7 sm:p-8 flex flex-col shadow-sm hover:shadow-xl hover:border-brand-navy/25 transition-all"
                 >
                   <div className="flex items-center gap-4 mb-4">
                     <div className="h-12 w-12 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center shrink-0">
                       <Icon className="h-6 w-6" />
                     </div>
-                    <h3 className="font-display text-xl lg:text-2xl font-bold text-[#0D113E] leading-snug">
+                    <h3 className="font-display text-xl lg:text-2xl font-bold text-brand-navy leading-snug">
                       {card.title}
                     </h3>
                   </div>
@@ -564,7 +572,7 @@ export default function D3AmanahPage() {
       </section>
 
       {/* SECTION 2: EVERYTHING ORGANISED, FROM BOOKING TO CERTIFICATE */}
-      <section className="py-12 lg:py-14 bg-[#0D113E] text-white">
+      <section className="py-12 lg:py-14 bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -575,7 +583,7 @@ export default function D3AmanahPage() {
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-5">
-                <p className="inline-flex items-center rounded-full bg-[#F5C518]/15 text-[#F5C518] px-3.5 py-1 text-sm font-semibold mb-4">
+                <p className="inline-flex items-center rounded-full bg-brand-yellow/15 text-brand-yellow px-3.5 py-1 text-sm font-semibold mb-4">
                   Complete fulfilment engine
                 </p>
                 <h2 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-[1.12]">
@@ -589,7 +597,7 @@ export default function D3AmanahPage() {
                     href={LIVE_PLATFORM_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 text-sm font-bold text-[#F5C518] hover:text-white transition-colors"
+                    className="inline-flex items-center gap-2 text-sm font-bold text-brand-yellow hover:text-white transition-colors"
                   >
                     <span>Explore the live platform on d3amanah.com</span>
                     <ExternalLink className="h-4 w-4 shrink-0" />
@@ -604,9 +612,9 @@ export default function D3AmanahPage() {
                     <motion.div
                       key={item.title}
                       whileHover={{ x: 4 }}
-                      className="flex items-start gap-4 rounded-2xl bg-white/10 p-5 border border-white/10 hover:border-[#F5C518]/40 transition-colors"
+                      className="flex items-start gap-4 rounded-2xl bg-white/10 p-5 border border-white/10 hover:border-brand-yellow/40 transition-colors"
                     >
-                      <div className="h-10 w-10 rounded-xl bg-[#F5C518]/15 text-[#F5C518] flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="h-10 w-10 rounded-xl bg-brand-yellow/15 text-brand-yellow flex items-center justify-center shrink-0 mt-0.5">
                         <Icon className="h-5 w-5" />
                       </div>
                       <div>
@@ -639,7 +647,7 @@ export default function D3AmanahPage() {
             <p className="inline-flex items-center rounded-full bg-[#2563EB]/10 text-[#2563EB] px-3.5 py-1 text-sm font-semibold mb-4">
               Live platform preview
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D113E] tracking-tight leading-[1.12]">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               One Platform. From First Booking to Verified QR Certificate.
             </h2>
             <p className="mt-4 text-lg text-brand-charcoal/80 leading-relaxed">
@@ -658,8 +666,8 @@ export default function D3AmanahPage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#0D113E] text-[#F5C518] shadow-md'
-                      : 'bg-white text-[#0D113E] border border-[#0D113E]/15 hover:border-[#0D113E]'
+                      ? 'bg-brand-navy text-brand-yellow shadow-md'
+                      : 'bg-white text-brand-navy border border-brand-navy/15 hover:border-brand-navy'
                   }`}
                 >
                   {tab.step}. {tab.shortTitle}
@@ -684,16 +692,16 @@ export default function D3AmanahPage() {
                     transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                     className={`w-full text-left rounded-2xl p-5 transition-colors border cursor-pointer ${
                       isSelected
-                        ? 'bg-[#0D113E] text-white border-[#0D113E] shadow-xl'
-                        : 'bg-white text-brand-charcoal border-brand-charcoal/10 hover:border-[#0D113E]/40 shadow-sm'
+                        ? 'bg-brand-navy text-white border-brand-navy shadow-xl'
+                        : 'bg-white text-brand-charcoal border-brand-charcoal/10 hover:border-brand-navy/40 shadow-sm'
                     }`}
                   >
                     <div className="flex items-start gap-4">
                       <div
                         className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? 'bg-[#F5C518] text-[#0D113E]'
-                            : 'bg-[#0D113E]/5 text-[#0D113E]'
+                            ? 'bg-brand-yellow text-brand-navy'
+                            : 'bg-brand-navy/5 text-brand-navy'
                         }`}
                       >
                         <Icon className="h-5 w-5" />
@@ -701,14 +709,14 @@ export default function D3AmanahPage() {
                       <div className="min-w-0 flex-1">
                         <span
                           className={`text-xs font-semibold ${
-                            isSelected ? 'text-[#F5C518]' : 'text-[#E91E63]'
+                            isSelected ? 'text-brand-yellow' : 'text-[#E91E63]'
                           }`}
                         >
                           Module {tab.step}
                         </span>
                         <h3
                           className={`font-display text-base sm:text-lg font-bold mt-0.5 ${
-                            isSelected ? 'text-white' : 'text-[#0D113E]'
+                            isSelected ? 'text-white' : 'text-brand-navy'
                           }`}
                         >
                           {tab.title}
@@ -747,20 +755,20 @@ export default function D3AmanahPage() {
                   className="space-y-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#F5C518] px-4 py-1.5 text-xs font-bold text-[#0D113E] shadow-sm">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-brand-yellow px-4 py-1.5 text-xs font-bold text-brand-navy shadow-sm">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>{currentTab.callout}</span>
                     </div>
 
                     {currentTab.secondaryImage && (
-                      <div className="inline-flex rounded-full bg-white p-1 border border-[#0D113E]/15 shadow-sm">
+                      <div className="inline-flex rounded-full bg-white p-1 border border-brand-navy/15 shadow-sm">
                         <button
                           type="button"
                           onClick={() => setStorefrontView('primary')}
                           className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                             storefrontView === 'primary'
-                              ? 'bg-[#0D113E] text-[#F5C518]'
-                              : 'text-[#0D113E]/70 hover:text-[#0D113E]'
+                              ? 'bg-brand-navy text-brand-yellow'
+                              : 'text-brand-navy/70 hover:text-brand-navy'
                           }`}
                         >
                           {currentTab.primaryLabel}
@@ -770,8 +778,8 @@ export default function D3AmanahPage() {
                           onClick={() => setStorefrontView('secondary')}
                           className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                             storefrontView === 'secondary'
-                              ? 'bg-[#0D113E] text-[#F5C518]'
-                              : 'text-[#0D113E]/70 hover:text-[#0D113E]'
+                              ? 'bg-brand-navy text-brand-yellow'
+                              : 'text-brand-navy/70 hover:text-brand-navy'
                           }`}
                         >
                           {currentTab.secondaryLabel}
@@ -789,7 +797,7 @@ export default function D3AmanahPage() {
                         caption: `${currentTab.step}. ${currentTab.title} (d3amanah.com)`,
                       })
                     }
-                    className="group relative block w-full rounded-2xl overflow-hidden border border-[#0D113E]/15 bg-white shadow-2xl cursor-zoom-in text-left"
+                    className="group relative block w-full rounded-2xl overflow-hidden border border-brand-navy/15 bg-white shadow-2xl cursor-zoom-in text-left"
                     aria-label={`Expand ${currentTab.title} preview`}
                   >
                     <img
@@ -797,7 +805,7 @@ export default function D3AmanahPage() {
                       alt={currentTab.alt}
                       className="w-full h-auto block object-cover transition-transform duration-300 group-hover:scale-[1.015]"
                     />
-                    <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#0D113E]/95 px-3.5 py-1.5 text-xs font-semibold text-[#F5C518] shadow-md">
+                    <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-brand-navy/95 px-3.5 py-1.5 text-xs font-semibold text-brand-yellow shadow-md">
                       <Maximize2 className="h-3.5 w-3.5" />
                       <span>Click to Expand</span>
                     </div>
@@ -817,11 +825,11 @@ export default function D3AmanahPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
-            className="rounded-3xl bg-[#0D113E] text-white p-8 sm:p-10 lg:p-12 shadow-2xl"
+            className="rounded-3xl bg-brand-navy text-white p-8 sm:p-10 lg:p-12 shadow-2xl"
           >
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
-                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#F5C518] mb-2">
+                <div className="inline-flex items-center gap-2 text-sm font-semibold text-brand-yellow mb-2">
                   <Sliders className="h-4 w-4" />
                   <span>Interactive campaign impact estimator</span>
                 </div>
@@ -836,7 +844,7 @@ export default function D3AmanahPage() {
                 <p className="text-xs text-white/75 font-semibold">
                   Annual shares / units
                 </p>
-                <p className="font-display text-3xl font-bold text-[#F5C518]">
+                <p className="font-display text-3xl font-bold text-brand-yellow">
                   {shareVolume.toLocaleString()}
                 </p>
               </div>
@@ -862,11 +870,11 @@ export default function D3AmanahPage() {
             </div>
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl bg-[#F5C518]/15 border border-[#F5C518]/40 p-5">
-                <p className="text-xs font-semibold text-[#F5C518] flex items-center gap-1.5">
+              <div className="rounded-2xl bg-brand-yellow/15 border border-brand-yellow/40 p-5">
+                <p className="text-xs font-semibold text-brand-yellow flex items-center gap-1.5">
                   <DollarSign className="h-3.5 w-3.5" /> Est. admin cost saved
                 </p>
-                <p className="font-display text-3xl font-bold text-[#F5C518] mt-1">
+                <p className="font-display text-3xl font-bold text-brand-yellow mt-1">
                   S${adminCostBurnSaved.toLocaleString()}
                 </p>
                 <p className="text-xs text-white/80 mt-1">
@@ -928,23 +936,23 @@ export default function D3AmanahPage() {
             <p className="inline-flex items-center rounded-full bg-[#E91E63]/10 text-[#E91E63] px-3.5 py-1 text-sm font-semibold mb-4">
               Before vs. After D3 Amanah
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D113E] tracking-tight leading-[1.12]">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               Replace Peak Season Chaos With Predictable Operations
             </h2>
           </motion.div>
 
           {/* Desktop Comparison Table */}
-          <div className="hidden md:block rounded-3xl border border-[#0D113E]/10 overflow-hidden shadow-lg bg-white">
+          <div className="hidden md:block rounded-3xl border border-brand-navy/10 overflow-hidden shadow-lg bg-white">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#0D113E] text-white">
+                <tr className="bg-brand-navy text-white">
                   <th className="py-4 px-6 text-sm font-semibold w-[22%]">
                     Operational task
                   </th>
                   <th className="py-4 px-6 text-sm font-semibold w-[39%] text-white/80">
                     The old way (Manual bottlenecks)
                   </th>
-                  <th className="py-4 px-6 text-sm font-semibold w-[39%] text-[#F5C518]">
+                  <th className="py-4 px-6 text-sm font-semibold w-[39%] text-brand-yellow">
                     With D3 Amanah (Organised operations)
                   </th>
                 </tr>
@@ -952,7 +960,7 @@ export default function D3AmanahPage() {
               <tbody className="divide-y divide-brand-charcoal/10">
                 {comparisonRows.map((row) => (
                   <tr key={row.task} className="hover:bg-brand-offwhite/70 transition-colors">
-                    <td className="py-5 px-6 font-display font-bold text-[#0D113E] text-base">
+                    <td className="py-5 px-6 font-display font-bold text-brand-navy text-base">
                       {row.task}
                     </td>
                     <td className="py-5 px-6 text-base text-brand-charcoal/75">
@@ -961,7 +969,7 @@ export default function D3AmanahPage() {
                         <span>{row.oldWay}</span>
                       </div>
                     </td>
-                    <td className="py-5 px-6 text-base text-[#0D113E] bg-[#F5C518]/10">
+                    <td className="py-5 px-6 text-base text-brand-navy bg-brand-yellow/10">
                       <div className="flex items-start gap-2.5">
                         <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
                         <span>
@@ -980,9 +988,9 @@ export default function D3AmanahPage() {
             {comparisonRows.map((row) => (
               <div
                 key={row.task}
-                className="rounded-2xl border border-[#0D113E]/10 bg-white p-5 shadow-sm space-y-3"
+                className="rounded-2xl border border-brand-navy/10 bg-white p-5 shadow-sm space-y-3"
               >
-                <h3 className="font-display text-lg font-bold text-[#0D113E]">
+                <h3 className="font-display text-lg font-bold text-brand-navy">
                   {row.task}
                 </h3>
                 <div className="flex items-start gap-2.5 text-sm text-brand-charcoal/75">
@@ -994,7 +1002,7 @@ export default function D3AmanahPage() {
                     {row.oldWay}
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 text-sm text-[#0D113E] rounded-xl bg-[#F5C518]/15 p-3">
+                <div className="flex items-start gap-2.5 text-sm text-brand-navy rounded-xl bg-brand-yellow/15 p-3">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
                     <span className="block text-xs font-semibold text-emerald-700">
@@ -1022,7 +1030,7 @@ export default function D3AmanahPage() {
             <p className="inline-flex items-center rounded-full bg-[#2563EB]/10 text-[#2563EB] px-3.5 py-1 text-sm font-semibold mb-4">
               Transparent annual pricing
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D113E] tracking-tight leading-[1.12]">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
               Clear Plans Built to Scale With Every Campaign
             </h2>
             <p className="mt-4 text-lg text-brand-charcoal/80 leading-relaxed">
@@ -1031,13 +1039,13 @@ export default function D3AmanahPage() {
           </motion.div>
 
           {/* Compact Shared Inclusions Bar */}
-          <div className="mb-8 rounded-2xl border border-[#0D113E]/12 bg-brand-offwhite px-5 py-3.5 text-center text-sm font-medium text-[#0D113E] shadow-xs">
-            <span className="font-bold text-[#0D113E] mr-2">Every tier includes:</span>
+          <div className="mb-8 rounded-2xl border border-brand-navy/12 bg-brand-offwhite px-5 py-3.5 text-center text-sm font-medium text-brand-navy shadow-xs">
+            <span className="font-bold text-brand-navy mr-2">Every tier includes:</span>
             <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-brand-charcoal/90">
               <span>&#10003; Qurban, Aqiqah, food packs &amp; aid drives</span>
-              <span className="text-[#0D113E]/30" aria-hidden="true">&middot;</span>
+              <span className="text-brand-navy/30" aria-hidden="true">&middot;</span>
               <span>&#10003; Organised payment ledger</span>
-              <span className="text-[#0D113E]/30" aria-hidden="true">&middot;</span>
+              <span className="text-brand-navy/30" aria-hidden="true">&middot;</span>
               <span>&#10003; Self-serve portal &amp; QR PDF certs</span>
             </span>
           </div>
@@ -1049,21 +1057,21 @@ export default function D3AmanahPage() {
                 key={tier.name}
                 className={`rounded-3xl p-7 sm:p-8 flex flex-col justify-between transition-all ${
                   tier.highlight
-                    ? 'bg-[#0D113E] text-white border-2 border-[#F5C518] shadow-2xl relative'
-                    : 'bg-brand-offwhite text-brand-charcoal border border-[#0D113E]/12 shadow-sm'
+                    ? 'bg-brand-navy text-white border-2 border-brand-yellow shadow-2xl relative'
+                    : 'bg-brand-offwhite text-brand-charcoal border border-brand-navy/12 shadow-sm'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <h3
                       className={`font-display text-2xl font-bold ${
-                        tier.highlight ? 'text-white' : 'text-[#0D113E]'
+                        tier.highlight ? 'text-white' : 'text-brand-navy'
                       }`}
                     >
                       {tier.name}
                     </h3>
                     {tier.badge && (
-                      <span className="rounded-full bg-[#F5C518] px-3 py-1 text-xs font-bold text-[#0D113E]">
+                      <span className="rounded-full bg-brand-yellow px-3 py-1 text-xs font-bold text-brand-navy">
                         {tier.badge}
                       </span>
                     )}
@@ -1072,7 +1080,7 @@ export default function D3AmanahPage() {
                   <div className="mt-2 flex items-baseline gap-1.5">
                     <span
                       className={`font-display text-4xl font-extrabold tracking-tight ${
-                        tier.highlight ? 'text-[#F5C518]' : 'text-[#0D113E]'
+                        tier.highlight ? 'text-brand-yellow' : 'text-brand-navy'
                       }`}
                     >
                       {tier.monthlyPrice}
@@ -1085,8 +1093,8 @@ export default function D3AmanahPage() {
                   <div
                     className={`mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold ${
                       tier.highlight
-                        ? 'bg-white/10 text-[#F5C518] border border-white/15'
-                        : 'bg-white text-[#0D113E] border border-[#0D113E]/10'
+                        ? 'bg-white/10 text-brand-yellow border border-white/15'
+                        : 'bg-white text-brand-navy border border-brand-navy/10'
                     }`}
                   >
                     {tier.unitsCap}
@@ -1094,7 +1102,7 @@ export default function D3AmanahPage() {
 
                   <p
                     className={`mt-5 text-xs font-bold ${
-                      tier.highlight ? 'text-white/80' : 'text-[#0D113E]/80'
+                      tier.highlight ? 'text-white/80' : 'text-brand-navy/80'
                     }`}
                   >
                     {tier.leadLine}
@@ -1108,7 +1116,7 @@ export default function D3AmanahPage() {
                         ) : (
                           <CheckCircle2
                             className={`h-4 w-4 shrink-0 mt-0.5 ${
-                              tier.highlight ? 'text-[#F5C518]' : 'text-emerald-600'
+                              tier.highlight ? 'text-brand-yellow' : 'text-emerald-600'
                             }`}
                           />
                         )}
@@ -1134,8 +1142,8 @@ export default function D3AmanahPage() {
                     onClick={scrollToDemo}
                     className={`w-full inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold transition-colors cursor-pointer ${
                       tier.highlight
-                        ? 'bg-[#F5C518] text-[#0D113E] hover:bg-white'
-                        : 'bg-[#0D113E] text-white hover:bg-[#F5C518] hover:text-[#0D113E]'
+                        ? 'bg-brand-yellow text-brand-navy hover:bg-white'
+                        : 'bg-brand-navy text-white hover:bg-brand-yellow hover:text-brand-navy'
                     }`}
                   >
                     <span>Book {tier.name} Walkthrough</span>
@@ -1162,11 +1170,11 @@ export default function D3AmanahPage() {
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
           >
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#0D113E]/8 text-[#0D113E] px-3.5 py-1 text-sm font-semibold mb-4">
+            <p className="inline-flex items-center gap-2 rounded-full bg-brand-navy/8 text-brand-navy px-3.5 py-1 text-sm font-semibold mb-4">
               <Calendar className="h-4 w-4 text-[#2563EB]" />
               <span>2027 feature roadmap</span>
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#0D113E] tracking-tight leading-[1.15]">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy tracking-tight leading-[1.15]">
               Included as your platform grows
             </h2>
             <p className="mt-3 text-base sm:text-lg text-brand-charcoal/75 leading-relaxed">
@@ -1182,7 +1190,7 @@ export default function D3AmanahPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: 0.4, delay: idx * 0.07 }}
-                className="rounded-2xl bg-white border border-[#0D113E]/10 p-6 shadow-sm flex flex-col"
+                className="rounded-2xl bg-white border border-brand-navy/10 p-6 shadow-sm flex flex-col"
               >
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span
@@ -1197,7 +1205,7 @@ export default function D3AmanahPage() {
                     aria-hidden="true"
                   />
                 </div>
-                <h3 className="font-display text-lg font-bold text-[#0D113E] leading-snug">
+                <h3 className="font-display text-lg font-bold text-brand-navy leading-snug">
                   {item.theme}
                 </h3>
                 <p className="mt-2 text-sm text-brand-charcoal/75 leading-relaxed">
@@ -1220,18 +1228,18 @@ export default function D3AmanahPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.5 }}
-            className="rounded-3xl bg-[#0D113E] text-white px-6 py-10 sm:px-10 sm:py-12 text-center shadow-2xl"
+            className="rounded-3xl bg-brand-navy text-white px-6 py-10 sm:px-10 sm:py-12 text-center shadow-2xl"
           >
             <div className="flex justify-center mb-6">
               <AmanahLogoLockup size="lg" />
             </div>
 
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.12] text-white max-w-4xl mx-auto">
-              Run Every Campaign Calmly,{' '}
-              <span className="text-[#F5C518]">Without the Admin Chaos.</span>
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-[1.08] uppercase text-brand-purewhite max-w-4xl mx-auto">
+              RUN EVERY CAMPAIGN CALMLY,{' '}
+              <span className="text-brand-yellow">WITHOUT THE ADMIN CHAOS.</span>
             </h2>
 
-            <p className="mt-5 text-lg md:text-xl text-white/85 leading-relaxed max-w-3xl mx-auto">
+            <p className="mt-5 text-base md:text-lg text-brand-offwhite/90 leading-relaxed max-w-3xl mx-auto">
               See how D3 Amanah powers Qurban, Aqiqah, food pack drives, grocery aid, Sadaqah, Fidyah, and overseas or local community contributions in one organised platform.
             </p>
 
@@ -1242,7 +1250,7 @@ export default function D3AmanahPage() {
                 rel="noreferrer"
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.98 }}
-                className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-[#F5C518] px-8 py-4 text-base font-bold text-[#0D113E] shadow-lg hover:bg-white transition-colors"
+                className="inline-flex items-center justify-center text-center gap-2 rounded-full bg-brand-yellow px-8 py-4 text-sm sm:text-base font-semibold uppercase text-brand-navy shadow-lg hover:bg-brand-purewhite transition-colors"
               >
                 <span>Schedule Your 15-Min Demo</span>
                 <ArrowRight className="h-5 w-5 shrink-0" />
@@ -1253,7 +1261,7 @@ export default function D3AmanahPage() {
                 rel="noreferrer"
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.98 }}
-                className="inline-flex items-center justify-center text-center gap-2 rounded-full border-2 border-white/40 px-7 py-4 text-base font-bold text-white hover:border-[#F5C518] hover:text-[#F5C518] transition-colors"
+                className="inline-flex items-center justify-center text-center gap-2 rounded-full border-2 border-white px-7 py-4 text-sm sm:text-base font-semibold uppercase text-white hover:bg-white hover:text-brand-navy transition-colors"
               >
                 <span>Explore Live Platform (d3amanah.com)</span>
                 <ExternalLink className="h-4 w-4 shrink-0" />
@@ -1270,7 +1278,7 @@ export default function D3AmanahPage() {
               <p className="inline-flex items-center rounded-full bg-[#E91E63]/10 text-[#E91E63] px-3.5 py-1 text-sm font-semibold mb-3">
                 Walkthrough &amp; onboarding request
               </p>
-              <h3 className="font-display text-3xl sm:text-4xl font-bold text-[#0D113E] tracking-tight">
+              <h3 className="font-display text-3xl sm:text-4xl font-bold text-brand-navy tracking-tight">
                 Book Your 15-Min Live Walkthrough Below
               </h3>
             </div>
@@ -1287,7 +1295,7 @@ export default function D3AmanahPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightboxImage(null)}
-            className="fixed inset-0 z-50 bg-[#0D113E]/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-50 bg-brand-navy/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
           >
             <motion.div
               initial={{ scale: 0.94, opacity: 0 }}
@@ -1296,14 +1304,14 @@ export default function D3AmanahPage() {
               onClick={(e) => e.stopPropagation()}
               className="relative max-w-6xl w-full rounded-2xl overflow-hidden bg-white shadow-2xl border border-white/20"
             >
-              <div className="bg-[#0D113E] px-5 py-3 flex items-center justify-between text-white">
-                <span className="text-xs sm:text-sm font-semibold text-[#F5C518]">
+              <div className="bg-brand-navy px-5 py-3 flex items-center justify-between text-white">
+                <span className="text-xs sm:text-sm font-semibold text-brand-yellow">
                   {lightboxImage.caption}
                 </span>
                 <button
                   type="button"
                   onClick={() => setLightboxImage(null)}
-                  className="rounded-full bg-white/10 p-1.5 text-white hover:bg-[#F5C518] hover:text-[#0D113E] transition-colors cursor-pointer"
+                  className="rounded-full bg-white/10 p-1.5 text-white hover:bg-brand-yellow hover:text-brand-navy transition-colors cursor-pointer"
                   aria-label="Close preview"
                 >
                   <X className="h-4 w-4" />
