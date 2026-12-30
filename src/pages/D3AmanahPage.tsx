@@ -109,19 +109,17 @@ interface PricingFeature {
 interface PricingTier {
   name: string;
   badge?: string;
-  monthlyPrice: string;
   unitsCap: string;
   leadLine: string;
   highlight?: boolean;
   features: PricingFeature[];
 }
 
-// Ordered LEFT to RIGHT: Enterprise -> Growth -> Starter
+// Ordered LEFT to RIGHT: Enterprise -> Growth -> Starter (prices intentionally hidden on public D3 site)
 const pricingTiers: PricingTier[] = [
   {
     name: 'Enterprise',
-    monthlyPrice: 'S$649',
-    unitsCap: '1,501++ shares / units per yr',
+    unitsCap: '1,501+ high-ticket units per year',
     leadLine: 'Everything in Growth, plus:',
     features: [
       { text: 'Multi-brand storefronts' },
@@ -135,8 +133,7 @@ const pricingTiers: PricingTier[] = [
   {
     name: 'Growth',
     badge: 'Most popular',
-    monthlyPrice: 'S$349',
-    unitsCap: 'Up to 1,500 shares / units per yr',
+    unitsCap: 'Up to 1,500 high-ticket units per year',
     leadLine: 'Everything in Starter, plus:',
     highlight: true,
     features: [
@@ -152,14 +149,14 @@ const pricingTiers: PricingTier[] = [
   },
   {
     name: 'Starter',
-    monthlyPrice: 'S$249',
-    unitsCap: 'Up to 250 shares / units per yr',
+    unitsCap: 'Up to 250 high-ticket units per year',
     leadLine: 'Key inclusions:',
     features: [
       { text: 'Hosted subdomain branded storefront' },
-      { text: 'Basic quota limits & order tracking' },
+      { text: 'Organised order & payment ledger' },
+      { text: 'Full expense ledger & costing' },
+      { text: 'Essential WhatsApp updates (1,250 / yr)' },
       { text: 'Office upload for proof -> auto QR PDF' },
-      { text: '1,250 annual WhatsApp alerts' },
       { text: 'Summary income & Net Profit view' },
       { text: 'CSV export & standard setup' },
       { text: 'No delivery zones or cohort insights', muted: true },
@@ -532,7 +529,7 @@ export default function D3AmanahPage() {
         </div>
       </section>
 
-      {/* SECTION D: PRICING (ENTERPRISE -> GROWTH -> STARTER) + 2027 ROLLOUT TEASER */}
+      {/* SECTION D: PACKAGING (ENTERPRISE -> GROWTH -> STARTER, PRICES HIDDEN) + 2027 ROLLOUT TEASER */}
       <section id="amanah-pricing" className="py-12 lg:py-16 bg-brand-purewhite border-t border-brand-charcoal/5">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
           <motion.div
@@ -543,13 +540,13 @@ export default function D3AmanahPage() {
             transition={{ duration: 0.5 }}
           >
             <p className="inline-flex items-center rounded-full bg-[#2563EB]/10 text-[#2563EB] px-3.5 py-1 text-sm font-semibold mb-4">
-              Transparent annual pricing
+              Flexible annual packages
             </p>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-brand-navy tracking-tight leading-[1.12]">
-              Clear Plans Built to Scale With Every Campaign
+              Transparent Plans Built to Scale With Your Campaigns
             </h2>
             <p className="mt-4 text-base md:text-lg text-brand-charcoal/80 leading-relaxed">
-              Participant payments settle directly into your own bank or merchant account. D3 Amanah never holds your funds.
+              Annual quotas apply only to Qurban, Aqiqah, and Badal units. Infaq, Sadaqah, Fidyah, food packs, and grocery aid are NOT counted toward your quota.
             </p>
           </motion.div>
 
@@ -557,7 +554,7 @@ export default function D3AmanahPage() {
           <div className="mb-8 rounded-2xl border border-brand-navy/12 bg-brand-offwhite px-5 py-3.5 text-center text-sm font-medium text-brand-navy shadow-2xs">
             <span className="font-bold text-brand-navy mr-2">Every tier includes:</span>
             <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-brand-charcoal/90">
-              <span>&#10003; Qurban, Aqiqah, food packs &amp; aid drives</span>
+              <span>&#10003; Qurban, Aqiqah, Badal, food packs &amp; aid drives</span>
               <span className="text-brand-navy/30" aria-hidden="true">&middot;</span>
               <span>&#10003; Organised payment ledger</span>
               <span className="text-brand-navy/30" aria-hidden="true">&middot;</span>
@@ -565,7 +562,7 @@ export default function D3AmanahPage() {
             </span>
           </div>
 
-          {/* 3 Package Cards: Enterprise -> Growth -> Starter */}
+          {/* 3 Package Cards: Enterprise -> Growth -> Starter (Public Prices Hidden) */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
             {pricingTiers.map((tier) => (
               <div
@@ -592,21 +589,8 @@ export default function D3AmanahPage() {
                     )}
                   </div>
 
-                  <div className="mt-2 flex items-baseline gap-1.5">
-                    <span
-                      className={`font-display text-4xl font-extrabold tracking-tight ${
-                        tier.highlight ? 'text-brand-yellow' : 'text-brand-navy'
-                      }`}
-                    >
-                      {tier.monthlyPrice}
-                    </span>
-                    <span className={`text-sm font-medium ${tier.highlight ? 'text-white/75' : 'text-brand-charcoal/65'}`}>
-                      / mo
-                    </span>
-                  </div>
-
                   <div
-                    className={`mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold ${
+                    className={`mt-3 rounded-xl px-4 py-2.5 text-sm font-semibold ${
                       tier.highlight
                         ? 'bg-white/10 text-brand-yellow border border-white/15'
                         : 'bg-white text-brand-navy border border-brand-navy/10'
@@ -661,7 +645,7 @@ export default function D3AmanahPage() {
                         : 'bg-brand-navy text-white hover:bg-brand-yellow hover:text-brand-navy'
                     }`}
                   >
-                    <span>Book {tier.name} Walkthrough</span>
+                    <span>Request {tier.name} Pricing</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </button>
                 </div>
@@ -670,7 +654,7 @@ export default function D3AmanahPage() {
           </div>
 
           <p className="mt-6 text-center text-sm text-brand-charcoal/75 max-w-3xl mx-auto leading-relaxed">
-            Billed annually in SGD. Funds settle directly to your account. Shares and units apply across Qurban, Aqiqah, food pack drives, grocery aid, and community contributions.
+            Custom annual packages shared during your 15-min live walkthrough. Funds settle directly to your account. Infaq, Sadaqah, Fidyah, food packs, and grocery aid are not counted toward your annual unit quota.
           </p>
 
           {/* Compact 2027 Quarterly Rollout Strip */}
