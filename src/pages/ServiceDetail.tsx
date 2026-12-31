@@ -19,7 +19,7 @@ export default function ServiceDetail() {
   // Special layout wrapper for Performance Marketing
   if (slug === 'performance-marketing') {
     return (
-      <div className="pt-20 min-h-screen bg-brand-offwhite">
+      <div className="pt-20 min-h-screen bg-brand-offwhite overflow-x-clip">
         <SEO 
           title="Performance Marketing & Lead Gen"
           description="A specialized marketing engineering service feeding CRM outcome data directly back to ad platform machine learning algorithms."
@@ -70,7 +70,7 @@ export default function ServiceDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-purewhite">
+    <div className="min-h-screen bg-brand-purewhite overflow-x-clip">
       <SEO 
         title={service.title}
         description={service.description}

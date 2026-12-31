@@ -39,7 +39,7 @@ export default function SectionHeading({
           {eyebrow}
         </span>
       )}
-      <HeadingTag className={`font-display text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-6 ${isDark ? 'text-brand-purewhite' : 'text-brand-navy'}`}>
+      <HeadingTag className={`font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-6 break-words ${isDark ? 'text-brand-purewhite' : 'text-brand-navy'}`}>
         {title}
       </HeadingTag>
       {description && (
