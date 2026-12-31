@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { motion } from 'framer-motion';
 import {
   Lock,
   LogOut,
@@ -1253,20 +1254,31 @@ export default function LeadAgentPage() {
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-charcoal/50 mr-1">
                   Quick Presets:
                 </span>
-                {QUICK_PRESETS.map((p) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => {
-                      setNiche(p.niche);
-                      setLocation(p.location);
-                      setCountry(p.country);
-                    }}
-                    className="px-3 py-1 rounded-full text-xs font-medium bg-brand-offwhite hover:bg-brand-yellow/30 text-brand-navy border border-brand-charcoal/10 transition-colors cursor-pointer"
-                  >
-                    {p.label}
-                  </button>
-                ))}
+                {QUICK_PRESETS.map((p) => {
+                  const isActivePreset =
+                    niche.toLowerCase() === p.niche.toLowerCase() &&
+                    location.toLowerCase() === p.location.toLowerCase();
+                  return (
+                    <motion.button
+                      key={p.label}
+                      type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => {
+                        setNiche(p.niche);
+                        setLocation(p.location);
+                        setCountry(p.country);
+                      }}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                        isActivePreset
+                          ? 'bg-brand-navy text-brand-yellow border-brand-navy shadow-xs'
+                          : 'bg-brand-offwhite hover:bg-brand-yellow/30 text-brand-navy border-brand-charcoal/10'
+                      }`}
+                    >
+                      {p.label}
+                    </motion.button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
@@ -1431,41 +1443,162 @@ export default function LeadAgentPage() {
           )}
         </section>
 
-        {/* KPI Bar */}
+        {/* Interactive Dynamic KPI Bar (Click any KPI card to filter leads live) */}
         <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="bg-brand-navy text-brand-purewhite rounded-2xl p-5 shadow-sm">
-            <span className="font-mono text-[10px] uppercase tracking-widest text-brand-yellow block mb-1">
-              Total Leads Saved
-            </span>
-            <span className="font-display text-3xl font-bold">{stats.total}</span>
-          </div>
-          <div className="bg-brand-purewhite rounded-2xl p-5 border border-emerald-500/25 shadow-sm">
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => {
+              setPriorityFilter('ALL');
+              setOutreachFilter('ALL');
+            }}
+            className={`text-left bg-brand-navy text-brand-purewhite rounded-2xl p-5 shadow-sm hover:shadow-lg transition-all cursor-pointer border-2 ${
+              priorityFilter === 'ALL' && outreachFilter === 'ALL'
+                ? 'border-brand-yellow'
+                : 'border-transparent'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-brand-yellow">
+                Total Leads Saved
+              </span>
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            </div>
+            <span className="font-display text-3xl font-bold block">{stats.total}</span>
+            <span className="text-[11px] text-white/65 mt-1 block">Click to view all leads</span>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.05 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() =>
+              setOutreachFilter((prev) => (prev === 'CONTACTED' ? 'ALL' : 'CONTACTED'))
+            }
+            className={`text-left bg-brand-purewhite rounded-2xl p-5 border-2 shadow-sm hover:shadow-md transition-all cursor-pointer ${
+              outreachFilter === 'CONTACTED'
+                ? 'border-emerald-500 ring-2 ring-emerald-500/15'
+                : 'border-emerald-500/25'
+            }`}
+          >
             <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-700 block mb-1">
               Contacted / Tracked
             </span>
-            <span className="font-display text-3xl font-bold text-brand-navy">
+            <span className="font-display text-3xl font-bold text-brand-navy block">
               {stats.contacted}
               <span className="text-sm font-mono font-normal text-brand-charcoal/50"> / {stats.total}</span>
             </span>
-          </div>
-          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
+            <div className="mt-2 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
+              <motion.div
+                className="h-full bg-emerald-500 rounded-full"
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${stats.total > 0 ? Math.min(100, Math.round((stats.contacted / stats.total) * 100)) : 0}%`,
+                }}
+                transition={{ duration: 0.6, ease: 'easeOut' }}
+              />
+            </div>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() =>
+              setPriorityFilter((prev) => (prev === 'HOT (AUDIT)' ? 'ALL' : 'HOT (AUDIT)'))
+            }
+            className={`text-left bg-brand-purewhite rounded-2xl p-5 border-2 shadow-sm hover:shadow-md transition-all cursor-pointer ${
+              priorityFilter === 'HOT (AUDIT)'
+                ? 'border-brand-burgundy ring-2 ring-brand-burgundy/15'
+                : 'border-brand-charcoal/10'
+            }`}
+          >
             <span className="font-mono text-[10px] uppercase tracking-widest text-brand-burgundy block mb-1">
               HOT Audit (Live Pixel)
             </span>
-            <span className="font-display text-3xl font-bold text-brand-navy">{stats.hotAudit}</span>
-          </div>
-          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm">
+            <span className="font-display text-3xl font-bold text-brand-navy block">{stats.hotAudit}</span>
+            <div className="mt-2 h-1.5 w-full rounded-full bg-rose-100 overflow-hidden">
+              <motion.div
+                className="h-full bg-brand-burgundy rounded-full"
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${stats.total > 0 ? Math.min(100, Math.round((stats.hotAudit / stats.total) * 100)) : 0}%`,
+                }}
+                transition={{ duration: 0.6, ease: 'easeOut' }}
+              />
+            </div>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.15 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() =>
+              setPriorityFilter((prev) => (prev === 'HOT (CATALYST)' ? 'ALL' : 'HOT (CATALYST)'))
+            }
+            className={`text-left bg-brand-purewhite rounded-2xl p-5 border-2 shadow-sm hover:shadow-md transition-all cursor-pointer ${
+              priorityFilter === 'HOT (CATALYST)'
+                ? 'border-brand-navy ring-2 ring-brand-navy/15'
+                : 'border-brand-charcoal/10'
+            }`}
+          >
             <span className="font-mono text-[10px] uppercase tracking-widest text-brand-charcoal/55 block mb-1">
               HOT Catalyst (No Pixel)
             </span>
-            <span className="font-display text-3xl font-bold text-brand-navy">{stats.hotCatalyst}</span>
-          </div>
-          <div className="bg-brand-purewhite rounded-2xl p-5 border border-brand-charcoal/10 shadow-sm col-span-2 lg:col-span-1">
+            <span className="font-display text-3xl font-bold text-brand-navy block">{stats.hotCatalyst}</span>
+            <div className="mt-2 h-1.5 w-full rounded-full bg-brand-navy/10 overflow-hidden">
+              <motion.div
+                className="h-full bg-brand-navy rounded-full"
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${stats.total > 0 ? Math.min(100, Math.round((stats.hotCatalyst / stats.total) * 100)) : 0}%`,
+                }}
+                transition={{ duration: 0.6, ease: 'easeOut' }}
+              />
+            </div>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.2 }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => {
+              setPriorityFilter('ALL');
+              setOutreachFilter('ALL');
+            }}
+            className="text-left bg-brand-purewhite rounded-2xl p-5 border-2 border-brand-charcoal/10 hover:border-[#16A34A]/50 shadow-sm hover:shadow-md transition-all cursor-pointer col-span-2 lg:col-span-1"
+          >
             <span className="font-mono text-[10px] uppercase tracking-widest text-[#16A34A] block mb-1">
               Public Emails Ready
             </span>
-            <span className="font-display text-3xl font-bold text-brand-navy">{stats.emails}</span>
-          </div>
+            <span className="font-display text-3xl font-bold text-brand-navy block">{stats.emails}</span>
+            <div className="mt-2 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
+              <motion.div
+                className="h-full bg-[#16A34A] rounded-full"
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${stats.total > 0 ? Math.min(100, Math.round((stats.emails / stats.total) * 100)) : 0}%`,
+                }}
+                transition={{ duration: 0.6, ease: 'easeOut' }}
+              />
+            </div>
+          </motion.button>
         </section>
 
         {/* Results & Outreach Tracker Table */}
