@@ -95,3 +95,15 @@ select * from (
     )
 ) as seed(funnel_type, step_order, label, delay_minutes, enabled, message_body)
 where not exists (select 1 from public.d3_bot_cadences limit 1);
+
+-- Grant full access to backend service_role and lock down public anon access via RLS
+alter table public.d3_bot_settings enable row level security;
+alter table public.d3_bot_cadences enable row level security;
+alter table public.d3_bot_queue enable row level security;
+alter table public.d3_bot_paused_phones enable row level security;
+
+grant all on public.d3_bot_settings to service_role;
+grant all on public.d3_bot_cadences to service_role;
+grant all on public.d3_bot_queue to service_role;
+grant all on public.d3_bot_paused_phones to service_role;
+
