@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Lock,
   Eye,
@@ -23,7 +24,9 @@ import {
   Check,
   ArrowLeft,
   ShieldCheck,
-  Sparkles,
+  Zap,
+  Smartphone,
+  Power,
 } from 'lucide-react';
 import Logo from '../components/ui/Logo';
 
@@ -140,6 +143,7 @@ export default function WhatsAppBotPage() {
 
   const [editingStep, setEditingStep] = useState<BotCadenceStep | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [activityFilter, setActivityFilter] = useState<'all' | 'scheduled' | 'sent' | 'paused_human' | 'failed'>('all');
 
   // Test Trigger form state
   const [testFunnel, setTestFunnel] = useState<FunnelKey>('contact');
@@ -333,11 +337,46 @@ export default function WhatsAppBotPage() {
     }
   };
 
-  const funnelSteps = cadences
-    .filter((c) => c.funnel_type === activeFunnel)
-    .sort((a, b) => a.step_order - b.step_order);
+  const funnelSteps = useMemo(
+    () =>
+      cadences
+        .filter((c) => c.funnel_type === activeFunnel)
+        .sort((a, b) => a.step_order - b.step_order),
+    [cadences, activeFunnel]
+  );
 
-  const pausedSet = new Set(pausedPhones.map((p) => p.phone));
+  const pausedSet = useMemo(() => new Set(pausedPhones.map((p) => p.phone)), [pausedPhones]);
+
+  const stats = useMemo(() => {
+    const activeSteps = cadences.filter((c) => c.enabled).length;
+    const scheduledCount = queue.filter((q) => q.status === 'scheduled').length;
+    const sentCount = queue.filter((q) => q.status === 'sent' || q.status === 'dry_run').length;
+    return {
+      activeSteps,
+      totalSteps: cadences.length,
+      scheduledCount,
+      sentCount,
+      pausedCount: pausedPhones.length,
+    };
+  }, [cadences, queue, pausedPhones]);
+
+  const filteredQueue = useMemo(() => {
+    if (activityFilter === 'all') return queue;
+    if (activityFilter === 'sent') return queue.filter((q) => q.status === 'sent' || q.status === 'dry_run');
+    return queue.filter((q) => q.status === activityFilter);
+  }, [queue, activityFilter]);
+
+  const handleQuickToggleBot = async () => {
+    const nextSettings = { ...settings, bot_enabled: !settings.bot_enabled };
+    setSettings(nextSettings);
+    try {
+      await postAction({ action: 'save_settings', settings: nextSettings });
+      showToast('success', nextSettings.bot_enabled ? 'D3 WhatsApp Bot turned ON.' : 'D3 WhatsApp Bot paused globally.');
+    } catch (err) {
+      setSettings(settings);
+      showToast('error', err instanceof Error ? err.message : 'Failed to toggle bot status.');
+    }
+  };
 
   if (!isUnlocked) {
     return (
@@ -473,23 +512,112 @@ export default function WhatsAppBotPage() {
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Toast Banner */}
-        {toast && (
-          <div
-            className={`rounded-2xl px-4 py-3 text-sm font-semibold flex items-center gap-2.5 shadow-sm border ${
-              toast.type === 'success'
-                ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                : 'bg-rose-50 text-rose-900 border-rose-200'
+        {/* Live Interactive KPI Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.99 }}
+            onClick={handleQuickToggleBot}
+            className={`text-left rounded-2xl p-5 border shadow-xs transition-all cursor-pointer ${
+              settings.bot_enabled
+                ? 'bg-brand-navy text-white border-brand-navy'
+                : 'bg-white text-brand-charcoal border-brand-navy/15'
             }`}
           >
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            )}
-            <span>{toast.text}</span>
-          </div>
-        )}
+            <div className="flex items-center justify-between mb-2">
+              <span className={`text-xs font-semibold ${settings.bot_enabled ? 'text-brand-yellow' : 'text-brand-charcoal/65'}`}>
+                Master Bot Engine
+              </span>
+              <Power className={`w-4 h-4 ${settings.bot_enabled ? 'text-emerald-400' : 'text-rose-500'}`} />
+            </div>
+            <div className="font-display text-2xl font-bold flex items-center gap-2">
+              <span>{settings.bot_enabled ? 'Active' : 'Paused'}</span>
+              <span className={`h-2.5 w-2.5 rounded-full ${settings.bot_enabled ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
+            </div>
+            <p className={`text-xs mt-1 ${settings.bot_enabled ? 'text-white/70' : 'text-brand-charcoal/60'}`}>
+              Click to {settings.bot_enabled ? 'pause' : 'activate'} all triggers
+            </p>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            onClick={() => setActiveTab('cadences')}
+            className="text-left rounded-2xl bg-white p-5 border border-brand-navy/10 shadow-xs hover:border-brand-navy/30 transition-all cursor-pointer"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-brand-charcoal/65">Active Cadence Steps</span>
+              <Zap className="w-4 h-4 text-[#2563EB]" />
+            </div>
+            <div className="font-display text-2xl font-bold text-brand-navy">
+              {stats.activeSteps} <span className="text-sm font-medium text-brand-charcoal/50">/ {stats.totalSteps}</span>
+            </div>
+            <p className="text-xs text-brand-charcoal/60 mt-1">Across Contact &amp; D3 Amanah forms</p>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            onClick={() => {
+              setActivityFilter('scheduled');
+              setActiveTab('activity');
+            }}
+            className="text-left rounded-2xl bg-white p-5 border border-brand-navy/10 shadow-xs hover:border-brand-navy/30 transition-all cursor-pointer"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-brand-charcoal/65">Queued Follow-Ups</span>
+              <Clock className="w-4 h-4 text-amber-600" />
+            </div>
+            <div className="font-display text-2xl font-bold text-brand-navy">{stats.scheduledCount}</div>
+            <p className="text-xs text-brand-charcoal/60 mt-1">Scheduled 24h / 48h / 72h touches</p>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ y: -3 }}
+            onClick={() => {
+              setActivityFilter('all');
+              setActiveTab('activity');
+            }}
+            className="text-left rounded-2xl bg-white p-5 border border-brand-navy/10 shadow-xs hover:border-brand-navy/30 transition-all cursor-pointer"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-brand-charcoal/65">Triggered &amp; Paused</span>
+              <Activity className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div className="font-display text-2xl font-bold text-brand-navy">
+              {stats.sentCount}{' '}
+              <span className="text-xs font-semibold text-brand-charcoal/55">
+                ({stats.pausedCount} human paused)
+              </span>
+            </div>
+            <p className="text-xs text-brand-charcoal/60 mt-1">Click to inspect live queue</p>
+          </motion.button>
+        </div>
+
+        {/* Toast Banner */}
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className={`rounded-2xl px-4 py-3 text-sm font-semibold flex items-center gap-2.5 shadow-sm border ${
+                toast.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                  : 'bg-rose-50 text-rose-900 border-rose-200'
+              }`}
+            >
+              {toast.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{toast.text}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Schema Setup Notice (if tables not yet created in Supabase) */}
         {supabaseReady && !schemaReady && (
@@ -603,11 +731,19 @@ export default function WhatsAppBotPage() {
                     </p>
                   </div>
                 ) : (
-                  funnelSteps.map((step) => (
-                    <div
+                  funnelSteps.map((step, idx) => (
+                    <motion.div
                       key={step.id || `${step.funnel_type}-${step.step_order}`}
-                      className={`rounded-3xl bg-white border p-6 shadow-xs transition-all ${
-                        step.enabled ? 'border-brand-navy/12' : 'border-brand-charcoal/10 opacity-65'
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25, delay: idx * 0.05 }}
+                      whileHover={{ y: -2 }}
+                      className={`rounded-3xl bg-white border p-6 shadow-xs hover:shadow-md transition-all ${
+                        editingStep?.id && editingStep.id === step.id
+                          ? 'border-brand-navy ring-2 ring-brand-navy/15'
+                          : step.enabled
+                          ? 'border-brand-navy/12'
+                          : 'border-brand-charcoal/10 opacity-65'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -669,7 +805,7 @@ export default function WhatsAppBotPage() {
                           )}
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   ))
                 )}
               </div>
@@ -821,32 +957,53 @@ export default function WhatsAppBotPage() {
                     </button>
                   </form>
                 ) : (
-                  <div className="rounded-3xl bg-brand-navy text-white p-7 space-y-4 shadow-lg">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-brand-yellow/15 text-brand-yellow px-3 py-1 text-xs font-semibold">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      How Cadence Works
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-3xl bg-brand-navy text-white p-6 space-y-4 shadow-lg"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-brand-yellow">
+                        <Smartphone className="w-3.5 h-3.5" />
+                        LIVE WHATSAPP SEQUENCE PREVIEW
+                      </span>
+                      <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+                        {activeFunnel === 'amanah' ? 'D3 Amanah' : 'Contact Form'}
+                      </span>
                     </div>
-                    <h3 className="font-display text-xl font-bold">
-                      Both Website Forms Trigger Automatically
-                    </h3>
-                    <p className="text-sm text-white/80 leading-relaxed">
-                      Whenever a prospect submits either the <strong>Contact / Signal Audit Form</strong> or the <strong>D3 Amanah Walkthrough Form</strong>, Step 1 fires within seconds and all delayed steps (24h, 48h, 72h) queue automatically.
+
+                    {/* Interactive Live Phone Sequence Simulator */}
+                    <div className="rounded-2xl bg-[#ECE5DD] p-4 space-y-3 max-h-[420px] overflow-y-auto">
+                      {funnelSteps.filter((s) => s.enabled).length === 0 ? (
+                        <p className="text-xs text-brand-charcoal/70 text-center py-6">
+                          No active steps in this sequence yet.
+                        </p>
+                      ) : (
+                        funnelSteps
+                          .filter((s) => s.enabled)
+                          .map((step) => (
+                            <div key={step.id || step.step_order} className="space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-bold text-brand-navy/65 px-1">
+                                <span>Step {step.step_order}: {step.label}</span>
+                                <span>{formatDelay(step.delay_minutes)}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setEditingStep(step)}
+                                title="Click to edit this message"
+                                className="w-full text-left rounded-2xl rounded-tl-sm bg-white hover:bg-[#F4FBF7] p-3.5 text-xs text-brand-charcoal shadow-xs leading-relaxed whitespace-pre-wrap transition-colors cursor-pointer border border-transparent hover:border-emerald-300"
+                              >
+                                {previewMessage(step.message_body, settings.booking_link)}
+                              </button>
+                            </div>
+                          ))
+                      )}
+                    </div>
+
+                    <p className="text-xs text-white/75 leading-relaxed">
+                      Click any message bubble above or click <strong>Edit Template &amp; Timing</strong> on the left to customize copy and delays live.
                     </p>
-                    <ul className="space-y-2 text-sm text-white/85">
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
-                        <span>Click <strong>Edit Template &amp; Timing</strong> on any step to change copy or delay anytime.</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
-                        <span>Toggle any step <strong>Paused</strong> to skip it without deleting.</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-brand-yellow shrink-0 mt-0.5" />
-                        <span>If a human replies or pauses a lead in Activity, all remaining automated follow-ups stop automatically.</span>
-                      </li>
-                    </ul>
-                  </div>
+                  </motion.div>
                 )}
               </div>
             </div>
@@ -1044,22 +1201,41 @@ export default function WhatsAppBotPage() {
 
             {/* Activity Log List */}
             <div className="rounded-3xl bg-white border border-brand-navy/10 overflow-hidden shadow-xs">
-              <div className="px-6 py-4 border-b border-brand-charcoal/10 flex items-center justify-between">
+              <div className="px-6 py-4 border-b border-brand-charcoal/10 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-lg font-bold text-brand-navy">
                   Recent Bot Triggers &amp; Scheduled Follow-Ups
                 </h2>
-                <span className="text-xs font-semibold text-brand-charcoal/65">
-                  Showing latest {queue.length} events
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'all', label: `All (${queue.length})` },
+                    { id: 'scheduled', label: `Scheduled (${stats.scheduledCount})` },
+                    { id: 'sent', label: `Sent / Preview (${stats.sentCount})` },
+                    { id: 'paused_human', label: 'Paused' },
+                    { id: 'failed', label: 'Failed' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setActivityFilter(f.id as typeof activityFilter)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        activityFilter === f.id
+                          ? 'bg-brand-navy text-brand-yellow'
+                          : 'bg-brand-offwhite text-brand-navy/75 hover:text-brand-navy'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {queue.length === 0 ? (
+              {filteredQueue.length === 0 ? (
                 <div className="p-10 text-center text-sm text-brand-charcoal/65">
-                  No WhatsApp bot activity logged yet. Submit either website form or run a Test Trigger above.
+                  No WhatsApp bot activity matching this filter yet. Submit either website form or run a Test Trigger above.
                 </div>
               ) : (
                 <div className="divide-y divide-brand-charcoal/10">
-                  {queue.map((row) => {
+                  {filteredQueue.map((row) => {
                     const isPaused = pausedSet.has(row.phone);
                     return (
                       <div key={row.id} className="p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4">
